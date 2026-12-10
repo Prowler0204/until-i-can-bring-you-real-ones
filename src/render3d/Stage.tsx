@@ -231,7 +231,7 @@ interface FlowerProps {
 
 const Flower = memo(
   function Flower({ L, doc, detail, sway, arrivedAt, reveal, index, interactive, onDown }: FlowerProps) {
-    const obj = useMemo(() => buildFlowerObject(L, doc, detail), [L.uid, L.head.join(','), L.dir.join(','), L.color, L.variant, L.rot, L.scale, detail, doc.container?.typeId]); // eslint-disable-line react-hooks/exhaustive-deps
+    const obj = useMemo(() => buildFlowerObject(L, doc, detail), [L.uid, L.head.join(','), L.dir.join(','), L.color, L.variant, L.rot, L.scale, detail, doc.container?.typeId, Math.round((L.leafFloor ?? -1) * 200)]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(
       () => () => {
         const stem = obj.getObjectByName('stem') as THREE.Mesh | undefined;
@@ -404,6 +404,32 @@ function DragHandler({ manual, dragRef, onDrag, onDragEnd, enabledRef }: { manua
   return null;
 }
 
+/**
+ * Compiles every shader in parallel (KHR_parallel_shader_compile) before the first frame is drawn,
+ * so a page with a bouquet never freezes while the GPU driver compiles. The canvas stays blank and
+ * fades in once ready.
+ */
+function Warmup({ warm, onReady }: { warm: boolean; onReady: () => void }) {
+  const { gl, scene, camera, invalidate } = useThree();
+  useEffect(() => {
+    let live = true;
+    // one frame later, so every <primitive> has attached its object
+    const id = requestAnimationFrame(() => {
+      gl.compileAsync(scene, camera)
+        .catch(() => undefined)
+        .finally(() => live && onReady());
+    });
+    return () => {
+      live = false;
+      cancelAnimationFrame(id);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (warm) invalidate();
+  }, [warm, invalidate]);
+  return null;
+}
+
 // ───────────────────────────── Stage ─────────────────────────────
 
 export const Stage = forwardRef<StageApi | null, StageProps>(function Stage(p, ref) {
@@ -411,6 +437,7 @@ export const Stage = forwardRef<StageApi | null, StageProps>(function Stage(p, r
   const root = useRef<THREE.Group>(null);
   const [lost, setLost] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
+  const [warm, setWarm] = useState(false);
   const laid = useMemo(() => layoutBouquet(p.doc), [p.doc]);
   const bounds = useMemo(() => arrangementBounds(laid), [laid]);
   const container = p.doc.container ? CONTAINER_BY_ID.get(p.doc.container.typeId) ?? null : null;
@@ -462,6 +489,7 @@ export const Stage = forwardRef<StageApi | null, StageProps>(function Stage(p, r
             className="btn small"
             onClick={() => {
               setLost(false);
+              setWarm(false);
               setCanvasKey((k) => k + 1);
             }}
           >
@@ -477,13 +505,15 @@ export const Stage = forwardRef<StageApi | null, StageProps>(function Stage(p, r
       <Canvas
         key={canvasKey}
         className="stage-canvas"
-        frameloop={frameloop}
+        frameloop={warm ? frameloop : 'never'}
+        style={{ opacity: warm ? 1 : 0, transition: 'opacity 0.5s ease' }}
         dpr={p.dpr}
         shadows={p.shadows ? { type: THREE.PCFShadowMap } : false}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
         camera={{ fov: 30, near: 0.02, far: 20, position: [0.4, 0.35, 1.3] }}
         onCreated={({ gl }) => {
           gl.setClearColor(0x000000, 0);
+          gl.debug.checkShaderErrors = import.meta.env.DEV;
           gl.outputColorSpace = THREE.SRGBColorSpace;
           gl.domElement.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
@@ -493,6 +523,7 @@ export const Stage = forwardRef<StageApi | null, StageProps>(function Stage(p, r
         }}
         onPointerMissed={() => p.interactive && p.onSelect?.(null)}
       >
+        <Warmup warm={warm} onReady={() => setWarm(true)} />
         <Rig preset={preset} shadows={p.shadows} shadowMap={p.shadowMap} bounds={bounds} />
         <group ref={root}>
           {laid.map((L, i) => (

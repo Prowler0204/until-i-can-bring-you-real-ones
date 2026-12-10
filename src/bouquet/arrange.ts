@@ -5,6 +5,7 @@ import { CONTAINER_BY_ID } from '../catalog/materials';
 import { mulberry32, GOLDEN_ANGLE, jitter, clamp } from '../botany/rng';
 import type { BouquetDoc, Vec3 } from './schema';
 import { ARRANGEMENT_BY_ID, type ArrangementStyle } from './styles';
+import { piercesWrap, wrapRimAt, wrapRadiusAt } from './wrapShape';
 
 export interface Laid {
   uid: string;
@@ -17,6 +18,8 @@ export interface Laid {
   variant: number;
   auto: boolean;
   radius: number; // visual head radius used for spacing (m)
+  /** leaves grow only above this height: below it the stem is inside the paper wrap (florists strip it) */
+  leafFloor?: number;
 }
 
 const ROLE_RANK: Record<Role, number> = { focal: 0, secondary: 1, filler: 2, line: 3 };
@@ -148,6 +151,39 @@ export function layoutBouquet(doc: BouquetDoc): Laid[] {
       }
     }
     if (!moved) break;
+  }
+
+  // keep everything inside the paper: a head under the rim and outside the cone would push its
+  // stem (and itself) through the wrap. Greenery is drawn in so its sprigs
+  // rise over the rim; flowers are drawn in toward the heart, or lifted when that would crowd the middle.
+  const wrapped = !!doc.wrap && !container;
+  if (wrapped) {
+    for (let pass = 0; pass < 3; pass++) {
+      const b = arrangementBounds(all);
+      let changed = false;
+      for (const L of all) {
+        if (!L.auto) continue;
+        const [x, y, z] = L.head;
+        const m = L.radius * 0.45;
+        if (!piercesWrap(x, y, z, b, m)) continue;
+        changed = true;
+        const rad = Math.hypot(x, z) || 1e-4;
+        const fit = wrapRadiusAt(y, b) * 0.9 - m;
+        const lift = wrapRimAt(x, z, b) + 0.015 + L.radius * 0.3;
+        const isGreen = ('kind' in L.def && L.def.kind !== undefined) || L.def.recipe.family === 'foliage';
+        // greenery sprigs grow from inside the paper and rise over the rim by themselves, leaning
+        // outward, so they sit well in from the wall; flowers are drawn in, or lifted if that crowds the heart
+        const inward = isGreen ? fit * 0.78 : fit;
+        if (isGreen || inward > rad * 0.65) {
+          const k = Math.max(0.01, inward) / rad;
+          L.head[0] = x * k;
+          L.head[2] = z * k;
+        } else L.head[1] = Math.max(y, lift);
+      }
+      if (!changed) break;
+    }
+    const b = arrangementBounds(all);
+    for (const L of all) L.leafFloor = wrapRimAt(L.head[0], L.head[2], b) + 0.01;
   }
 
   // head directions: radiate from a focus point below the binding (stems converge there)

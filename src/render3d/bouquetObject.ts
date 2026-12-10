@@ -49,7 +49,7 @@ export function buildFlowerObject(L: Laid, doc: BouquetDoc, detail: number, mats
     const c = doc.container ? CONTAINER_BY_ID.get(doc.container.typeId) : undefined;
     const bind = new THREE.Vector3(0, c ? -0.02 : 0, 0);
     const depth = c ? Math.max(0.12, -containerBottom(c) - 0.02) : 0.26;
-    const sg = buildStemGeometry(head.position, dir, bind, L.def.stem, hashString(L.uid), detail, !c || true, depth);
+    const sg = buildStemGeometry(head.position, dir, bind, L.def.stem, hashString(L.uid), detail, true, depth, c ? -Infinity : (L.leafFloor ?? -Infinity));
     const stem = new THREE.Mesh(sg, mats.stem);
     stem.castShadow = true;
     stem.name = 'stem';

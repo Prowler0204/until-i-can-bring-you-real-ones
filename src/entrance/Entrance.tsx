@@ -23,7 +23,9 @@ const LOOKS: Record<'midnight' | 'dusk', Omit<EntranceLook, 'name'>> = {
   dusk: { wax: [70, 52, 88], waxEdge: [112, 90, 128], ink: '#2e2436' },
 };
 
-export default function Entrance({ onDone }: { onDone: () => void }) {
+export default function Entrance({ onDone, onLeave }: { onDone: () => void; onLeave?: () => void }) {
+  // the site starts building behind the title once it has settled in (shaders compile in parallel,
+  // so the stars keep moving), and is ready by the time "Open your flowers" is pressed
   const pack = usePrivate((s) => s.pack);
   const motion = useSettings((s) => s.motion);
   const visits = useSettings((s) => s.visits);
@@ -38,10 +40,17 @@ export default function Entrance({ onDone }: { onDone: () => void }) {
   const welcome = lines[visits % lines.length];
   const name = pack?.recipientName ? `for ${pack.recipientName}` : 'for you';
 
+  useEffect(() => {
+    if (phase !== 'revealed') return;
+    const id = setTimeout(() => onLeave?.(), 2600);
+    return () => clearTimeout(id);
+  }, [phase, onLeave]);
+
   const finish = useCallback(() => {
     setPhase('leaving');
+    onLeave?.();
     setTimeout(onDone, reduced ? 200 : 1100);
-  }, [onDone, reduced]);
+  }, [onDone, onLeave, reduced]);
 
   const open = useCallback(() => {
     const s = sceneRef.current;
@@ -116,7 +125,8 @@ export default function Entrance({ onDone }: { onDone: () => void }) {
 
   return (
     <div className={'entrance phase-' + phase + (reduced ? ' is-reduced' : '')} role="dialog" aria-modal="true" aria-label="A letter for you">
-      <SkyCanvas intensity={1} theme={skyTheme} reduced={reduced} className=" entrance-sky" />
+      {/* the sky exists from the start, but only appears as the view lifts off the table */}
+      {phase !== 'loading' && <SkyCanvas intensity={1} theme={skyTheme} reduced={reduced} className=" entrance-sky" />}
       <div ref={glRef} className="entrance-gl" aria-hidden="true" />
       <div className="entrance-reveal">
         <h1 className="display entrance-title">

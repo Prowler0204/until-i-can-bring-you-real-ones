@@ -227,6 +227,7 @@ export async function createEntranceScene(
 ): Promise<EntranceScene> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.mobile ? 1.75 : 2));
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -352,7 +353,7 @@ export async function createEntranceScene(
   scene.add(paper);
 
   // ── the seal ──
-  const seal = buildSeal(opts.mobile ? 512 : 768, renderer.capabilities.getMaxAnisotropy(), look.wax, look.waxEdge);
+  const seal = buildSeal(opts.mobile ? 384 : 512, renderer.capabilities.getMaxAnisotropy(), look.wax, look.waxEdge);
   disposables.push(seal);
   seal.mesh.position.set(0, paperHeight(0.5, 0.56) - 0.0002, SEAL_Z);
   seal.mesh.rotation.y = 0.35;
@@ -618,8 +619,8 @@ export async function createEntranceScene(
   };
 
   resize();
-  // compile up front so the first touch doesn't stall
-  renderer.compile(scene, camera);
+  // compile every shader in parallel before the first frame, so the page never freezes on it
+  await renderer.compileAsync(scene, camera).catch(() => undefined);
   if (opts.reduced) step(performance.now());
   else raf = requestAnimationFrame(step);
 

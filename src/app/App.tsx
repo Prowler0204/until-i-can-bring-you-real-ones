@@ -28,9 +28,19 @@ const NAV = [
   { path: '/keepsakes', label: 'Keepsakes', icon: Icon.letter },
 ];
 
-const THEME_COLOR = { daylight: '#e2d8c6', midnight: '#0a1222', dusk: '#18161b' };
+const THEME_COLOR = {
+  daylight: '#e2d8c6',
+  midnight: '#0a1222',
+  dusk: '#18161b',
+};
 
 let entranceShownThisLoad = false;
+
+/** Start fetching the opening (component and 3D scene) at once, in parallel, so nothing waits in line. */
+function preloadEntrance() {
+  void import('../entrance/Entrance');
+  void import('../entrance/scene');
+}
 
 export default function App() {
   const route = useRoute();
@@ -47,8 +57,13 @@ export default function App() {
     if (entranceShownThisLoad) return false;
     const h = window.location.hash;
     const direct = h.startsWith('#/gift') || h.startsWith('#/contact') || h.startsWith('#/setup') || h.includes('noentrance');
-    return !direct && (introEvery || visits === 0);
+    const show = !direct && (introEvery || visits === 0);
+    if (show) preloadEntrance();
+    return show;
   });
+  // While the opening plays, the site itself isn't mounted: nothing flashes behind the letter, and the
+  // GPU and main thread are the opening's alone. The site mounts as the opening fades away.
+  const [siteReady, setSiteReady] = useState(() => !entrance);
 
   useEffect(() => {
     loadPrivate();
@@ -70,7 +85,10 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const onReplay = () => setEntrance(true);
+    const onReplay = () => {
+      preloadEntrance();
+      setEntrance(true);
+    };
     window.addEventListener('replay-entrance', onReplay);
     return () => window.removeEventListener('replay-entrance', onReplay);
   }, []);
@@ -97,78 +115,89 @@ export default function App() {
 
   const cycleTheme = () => {
     const order = ['midnight', 'daylight', 'dusk'] as const;
-    setS({ theme: order[(order.indexOf(resolved) + 1) % order.length], themeChosen: true });
+    setS({
+      theme: order[(order.indexOf(resolved) + 1) % order.length],
+      themeChosen: true,
+    });
   };
   const ThemeIcon = resolved === 'midnight' ? Icon.moon : resolved === 'dusk' ? Icon.dusk : Icon.sun;
   const studio = route.path === '/studio';
 
+  const entranceEl = entrance && (
+    <Suspense fallback={<div className="entrance-shell" aria-hidden="true" />}>
+      <Entrance
+        onLeave={() => setSiteReady(true)}
+        onDone={() => {
+          entranceShownThisLoad = true;
+          setSiteReady(true);
+          setEntrance(false);
+        }}
+      />
+    </Suspense>
+  );
+
   return (
     <div className={'app route-' + (route.path.slice(1) || 'home')}>
-      <SkyCanvas intensity={1} theme={resolved} reduced={reduced} />
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <header className={'topbar' + (scrolled ? ' scrolled' : '')}>
-        <a className="brand" href={href('/')} aria-label={TITLE + ', home'}>
-          <BrandMark />
-          <span className="brand-name">{TITLE}</span>
-        </a>
-        <nav className="nav" aria-label="Main">
-          {NAV.map((n) => (
-            <a key={n.path} href={href(n.path)} aria-current={route.path === n.path ? 'page' : undefined}>
-              {n.label}
+      {siteReady && (
+        <>
+          <SkyCanvas intensity={1} theme={resolved} reduced={reduced} />
+          <a className="skip-link" href="#main">
+            Skip to content
+          </a>
+          <header className={'topbar' + (scrolled ? ' scrolled' : '')}>
+            <a className="brand" href={href('/')} aria-label={TITLE + ', home'}>
+              <BrandMark />
+              <span className="brand-name">{TITLE}</span>
             </a>
-          ))}
-        </nav>
-        <div className="topbar-actions">
-          <button className="btn icon small ghost" onClick={cycleTheme} aria-label={`Theme: ${resolved}. Change theme`} title="Change theme">
-            <ThemeIcon />
-          </button>
-          <SoundToggle />
-          <a className="btn icon small ghost" href={href('/preferences')} aria-label="Preferences" title="Preferences">
-            <Icon.settings />
-          </a>
-        </div>
-      </header>
-      <main id="main" className={studio ? 'main-studio' : ''}>
-        <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
-          {route.path === '/' && <Atelier />}
-          {route.path === '/studio' && <Studio />}
-          {route.path === '/library' && <Library />}
-          {route.path === '/collection' && <Collection />}
-          {route.path === '/keepsakes' && <Keepsakes />}
-          {route.path === '/preferences' && <Preferences />}
-          {route.path === '/setup' && <Setup />}
-          {route.path === '/gift' && <Receive payload={route.rest} />}
-          {!['/', '/studio', '/library', '/collection', '/keepsakes', '/preferences', '/setup', '/gift'].includes(route.path) && (
-            <div className="page">
-              <h1 className="display">There is no page at this address.</h1>
-              <p>
-                <a href={href('/')}>Return to the atelier</a>
-              </p>
+            <nav className="nav" aria-label="Main">
+              {NAV.map((n) => (
+                <a key={n.path} href={href(n.path)} aria-current={route.path === n.path ? 'page' : undefined}>
+                  {n.label}
+                </a>
+              ))}
+            </nav>
+            <div className="topbar-actions">
+              <button className="btn icon small ghost" onClick={cycleTheme} aria-label={`Theme: ${resolved}. Change theme`} title="Change theme">
+                <ThemeIcon />
+              </button>
+              <SoundToggle />
+              <a className="btn icon small ghost" href={href('/preferences')} aria-label="Preferences" title="Preferences">
+                <Icon.settings />
+              </a>
             </div>
-          )}
-        </Suspense>
-      </main>
-      <nav className="mobile-nav" aria-label="Main">
-        {NAV.map((n) => (
-          <a key={n.path} href={href(n.path)} aria-current={route.path === n.path ? 'page' : undefined}>
-            <n.icon />
-            <span>{n.label}</span>
-          </a>
-        ))}
-      </nav>
-      <Toasts />
-      {entrance && (
-        <Suspense fallback={null}>
-          <Entrance
-            onDone={() => {
-              entranceShownThisLoad = true;
-              setEntrance(false);
-            }}
-          />
-        </Suspense>
+          </header>
+          <main id="main" className={studio ? 'main-studio' : ''}>
+            <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
+              {route.path === '/' && <Atelier />}
+              {route.path === '/studio' && <Studio />}
+              {route.path === '/library' && <Library />}
+              {route.path === '/collection' && <Collection />}
+              {route.path === '/keepsakes' && <Keepsakes />}
+              {route.path === '/preferences' && <Preferences />}
+              {route.path === '/setup' && <Setup />}
+              {route.path === '/gift' && <Receive payload={route.rest} />}
+              {!['/', '/studio', '/library', '/collection', '/keepsakes', '/preferences', '/setup', '/gift'].includes(route.path) && (
+                <div className="page">
+                  <h1 className="display">There is no page at this address.</h1>
+                  <p>
+                    <a href={href('/')}>Return to the atelier</a>
+                  </p>
+                </div>
+              )}
+            </Suspense>
+          </main>
+          <nav className="mobile-nav" aria-label="Main">
+            {NAV.map((n) => (
+              <a key={n.path} href={href(n.path)} aria-current={route.path === n.path ? 'page' : undefined}>
+                <n.icon />
+                <span>{n.label}</span>
+              </a>
+            ))}
+          </nav>
+          <Toasts />
+        </>
       )}
+      {entranceEl}
     </div>
   );
 }
@@ -177,7 +206,13 @@ function SoundToggle() {
   const sound = useSettings((s) => s.sound);
   const set = useSettings((s) => s.set);
   return (
-    <button className="btn icon small ghost" onClick={() => set({ sound: !sound })} aria-pressed={sound} aria-label={sound ? 'Sound effects on. Turn off' : 'Sound effects off. Turn on'} title={sound ? 'Sound on' : 'Sound off'}>
+    <button
+      className="btn icon small ghost"
+      onClick={() => set({ sound: !sound })}
+      aria-pressed={sound}
+      aria-label={sound ? 'Sound effects on. Turn off' : 'Sound effects off. Turn on'}
+      title={sound ? 'Sound on' : 'Sound off'}
+    >
       {sound ? <Icon.sound /> : <Icon.mute />}
     </button>
   );

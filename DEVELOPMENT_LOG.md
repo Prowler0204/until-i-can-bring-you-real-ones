@@ -12,6 +12,26 @@ On the live site (headed Chrome, 1440×900) I checked the opening (idle, seal cl
 - **Not yet verified:** the opening without WebGL, a real phone, and frame rate during the burn on a weak GPU. The flowers agent's partial work (paper shading and wrinkles in `packaging.ts`/`textures.ts`, the `lamplight` preset, now used for Night) renders without errors but hasn't been reviewed in detail.
 - tsc clean, 31 tests passing, build OK.
 
+### Smoothness, loading and wraps (2026-12-10, after the redesign; not yet pushed)
+Measured on the production build (`vite preview`), headless Chrome on the laptop GPU (D3D11), with `tools/qa/profile.mjs` (long tasks and frame gaps per phase), `cpuprof.mjs` and `stackprof.mjs` (where the time goes).
+
+| | Before | After |
+|---|---|---|
+| Load until the seal can be touched | 5.9 s, 5.3 s of main-thread blocking (one 2.6 s freeze) | 1.6 s, 0.69 s of blocking (all while the dark room is still) |
+| Burn and title | fine | no long tasks; site builds behind the title with frame gaps of 70 ms at most |
+| Entering home | 0.96 s of blocking | 146 ms worst task |
+| Library and scroll | 346 ms worst task | none |
+| Studio | 560 ms of blocking | 76–143 ms |
+
+What changed:
+- **Shader compiles no longer block.** `checkShaderErrors` is development-only, and the stage and opening use `compileAsync` (parallel compile) before the first frame. The stage canvas stays blank and fades in when ready.
+- **Thumbnail renderers** have no environment map (a PMREM build cost about 300 ms of blocking; with a hemisphere fill the result is visually identical). Jobs run in idle time and compile asynchronously.
+- **Opening first, site later.** The site isn't mounted while the opening plays, so the home page never flashes first. Both opening chunks are fetched in parallel. A static candlelit "room" (`.entrance-shell`, `--entrance-room`) is the first paint, and `index.html` has a dark background before any CSS loads. The 3D table fades into that room, and the star sky appears only as the view lifts off the table. The site mounts behind the title 2.6 s after it appears, so home is ready when "Open your flowers" is pressed.
+- **Wraps:** `src/bouquet/wrapShape.ts` is the one shared wrap silhouette. The layout keeps every head inside the paper: flowers are drawn in (or lifted if crowded), and greenery is drawn in so its sprigs rise over the rim. Leaves grow only above the rim (stripped inside the paper).
+- **Stems:** a gentle bow and a lean under the head, gathered into a bundle below the tie, cut to slightly different lengths, and a little thinner (2.8 mm).
+- Verified by screenshots: the studio with four wrapped templates, the opening flow on desktop and mobile, and home on mobile. 31 tests pass and tsc is clean.
+- Not yet verified: a real phone, and the stage's environment map (about 250 ms once per page with a 3D bouquet; it happens behind the fade).
+
 ### Verified in a real browser (screenshots in `qa-output/`, git-ignored)
 - Entrance (previous 2D version, now replaced; see above).
 - Home: the gift bouquet (theme-aware backdrop), letter, daily flower, Just because, moods and templates. Checked in daylight and midnight.

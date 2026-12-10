@@ -1,0 +1,20 @@
+// CPU profile of the first load until the seal is ready; prints self time by function.
+import { chromium } from 'playwright';
+const base = process.argv[2] || 'http://127.0.0.1:5340/until-i-can-bring-you-real-ones/';
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+const cdp = await p.context().newCDPSession(p);
+await cdp.send('Profiler.enable');
+await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
+await cdp.send('Profiler.start');
+await p.goto(base + (process.argv[3] || ''), { waitUntil: 'commit' });
+await p.waitForSelector(process.argv[4] || '.seal-hit', { timeout: 60000 });
+await p.waitForTimeout(500);
+const { profile } = await cdp.send('Profiler.stop');
+const self = new Map();
+const dt = profile.timeDeltas; const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+profile.samples.forEach((id, i) => { const n = byId.get(id); const cf = n.callFrame; const k = `${cf.functionName || '(anon)'} ${cf.url.split('/').pop()}:${cf.lineNumber}`; self.set(k, (self.get(k) || 0) + (dt[i] || 0) / 1000); });
+const top = [...self.entries()].filter(([k]) => !k.startsWith('(idle)') && !k.startsWith('(program)')).sort((a, b) => b[1] - a[1]).slice(0, 30);
+for (const [k, v] of top) console.log(v.toFixed(0).padStart(6), 'ms ', k);
+const tot = [...self.values()].reduce((a, b) => a + b, 0); console.log('total sampled', tot.toFixed(0), 'ms; idle', (self.get('(idle) :-1') || 0).toFixed(0), '; program', (self.get('(program) :-1')||0).toFixed(0), '; gc', (self.get('(garbage collector) :-1')||0).toFixed(0));
+await b.close();

@@ -20,6 +20,8 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   --nav-h: 64px;
+  /* the opening's room: dark walnut in candlelight */
+  --entrance-room: radial-gradient(ellipse 50% 60% at 86% 52%, rgba(122, 62, 22, 0.34), transparent 70%), radial-gradient(ellipse 90% 80% at 45% 50%, #1a110c, #0b0705 75%);
 }
 
 :root,
@@ -433,6 +435,12 @@ input[type='color']::-webkit-color-swatch {
   min-height: 100%;
   position: relative;
   isolation: isolate;
+}
+.entrance-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: var(--entrance-room);
 }
 .sky-canvas {
   position: fixed;

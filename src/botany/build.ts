@@ -159,26 +159,48 @@ function leaf(acc: Acc, shape: LeafShape, size: number, m: THREE.Matrix4, detail
  * Builds a stem from below the binding point up to the flower head.
  * Points: stem end → binding point (where the ribbon ties) → head base.
  */
-export function buildStemGeometry(head: THREE.Vector3, headDir: THREE.Vector3, bind: THREE.Vector3, spec: StemSpec, seed: number, detail: number, withLeaves: boolean, stemLength = 0.26): THREE.BufferGeometry {
+export function buildStemGeometry(
+  head: THREE.Vector3,
+  headDir: THREE.Vector3,
+  bind: THREE.Vector3,
+  spec: StemSpec,
+  seed: number,
+  detail: number,
+  withLeaves: boolean,
+  stemLength = 0.26,
+  leafFloor = -Infinity,
+): THREE.BufferGeometry {
   const r = mulberry32(seed);
   const acc = new Acc();
   const col = spec.color ? rgb(spec.color) : STEM_GREEN;
-  // stems cross at the binding point (spiral technique) and continue below it
-  const below = bind.clone().add(new THREE.Vector3(-(head.x - bind.x) * 0.22, -stemLength, -(head.z - bind.z) * 0.22));
-  const bindJ = bind.clone().add(new THREE.Vector3(jitter(r, 0.006), 0, jitter(r, 0.006)));
-  const c1 = bindJ.clone().lerp(head, 0.35).add(new THREE.Vector3(0, 0.02, 0));
-  const c2 = head.clone().addScaledVector(headDir, -0.06);
-  const upper = cubic(bindJ, c1, c2, head, Math.max(6, Math.round(12 * detail)));
-  const lower = [below, below.clone().lerp(bindJ, 0.5), bindJ];
-  const pts = [...lower.slice(0, -1), ...upper];
-  const thick = spec.thickness ?? 0.0032;
-  tube(acc, pts, (t) => thick * (1.1 - t * 0.35), (t) => mixRGB(scaleRGB(col, 0.8), col, t), Math.max(4, Math.round(6 * detail)));
+  const bindJ = bind.clone().add(new THREE.Vector3(jitter(r, 0.005), 0, jitter(r, 0.005)));
+  const toHead = head.clone().sub(bindJ);
+  const len = toHead.length();
+  // a living stem is never a ruler: a gentle bow to one side, and a slight lean under the head's weight
+  const across = new THREE.Vector3(jitter(r, 1), 0, jitter(r, 1)).cross(toHead).normalize();
+  if (!Number.isFinite(across.x)) across.set(1, 0, 0);
+  const bow = across.multiplyScalar(len * (0.025 + r() * 0.045) * (r() < 0.5 ? -1 : 1));
+  const c1 = bindJ.clone().lerp(head, 0.36).add(new THREE.Vector3(0, 0.015, 0)).add(bow);
+  const c2 = head.clone().addScaledVector(headDir, -Math.min(0.07, len * 0.3)).addScaledVector(bow, 0.55);
+  const upper = cubic(bindJ, c1, c2, head, Math.max(8, Math.round(16 * detail)));
+  // below the binding the stems are gathered into a bundle (spiral technique: each continues on the
+  // far side of the tie), cut to slightly different lengths, with a faint twist
+  const twist = jitter(r, 0.004);
+  const cut = stemLength * (0.9 + r() * 0.12);
+  const below = bind.clone().add(new THREE.Vector3(-(head.x - bind.x) * 0.07 + twist, -cut, -(head.z - bind.z) * 0.07 - twist));
+  const mid = bindJ.clone().lerp(below, 0.5).add(new THREE.Vector3(-twist * 0.6, 0, twist * 0.6));
+  const pts = [below, mid, ...upper];
+  const thick = spec.thickness ?? 0.0028;
+  // thickness tapers along the stem; slightly fuller below the tie where it was cut
+  tube(acc, pts, (t) => thick * (1.08 - t * 0.38), (t) => mixRGB(scaleRGB(col, 0.78), col, Math.min(1, t * 1.4)), Math.max(5, Math.round(7 * detail)));
   if (withLeaves && spec.leaf !== 'none') {
-    const n = spec.leaves;
-    for (let i = 0; i < n; i++) {
-      const t = 0.25 + (i / Math.max(1, n)) * 0.55 + jitter(r, 0.05);
+    const count = spec.leaves;
+    for (let i = 0; i < count; i++) {
+      const t = 0.25 + (i / Math.max(1, count)) * 0.55 + jitter(r, 0.05);
       const idx = Math.min(upper.length - 2, Math.floor(t * (upper.length - 1)));
       const p = upper[idx];
+      // inside the paper the florist has stripped the leaves
+      if (p.y < leafFloor) continue;
       const tangent = upper[idx + 1].clone().sub(p).normalize();
       const az = i * 2.4 + r() * 0.6;
       const side = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));

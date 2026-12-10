@@ -2,28 +2,18 @@ import * as THREE from 'three';
 import type { Accessory, BouquetDoc, Ribbon, Wrapping } from '../bouquet/schema';
 import { WRAP_BY_ID, RIBBON_BY_ID, CONTAINER_BY_ID, ACCESSORY_BY_ID, type ContainerDef } from '../catalog/materials';
 import { wrapTexture, textTexture, surfaceKind, surfaceNormal } from './textures';
-import { mulberry32, smoothstep, lerp, clamp } from '../botany/rng';
+import { mulberry32, smoothstep, lerp } from '../botany/rng';
 import { getHeadGeometry, addTissueLighting, type FloraMaterials } from '../botany/build';
 import { FLOWER_BY_ID } from '../catalog/flowers';
 import type { Laid } from '../bouquet/arrange';
+import { WRAP_BOTTOM, wrapRadiusAt, wrapBackTop, wrapFrontTop } from '../bouquet/wrapShape';
 
 export interface Bounds {
   radius: number;
   top: number;
 }
 
-export const WRAP_BOTTOM = -0.2;
-const R_BOTTOM = 0.026;
-const R_BIND = 0.04;
-
-/** Radius of the wrap silhouette at height y (shared by wrap, ribbon and accessories). */
-export function wrapRadiusAt(y: number, b: Bounds, layer = 0) {
-  const rTop = Math.max(0.09, b.radius * 0.95 + 0.02) * (1 + layer * 0.05);
-  if (y <= 0) return lerp(R_BOTTOM, R_BIND, clamp((y - WRAP_BOTTOM) / -WRAP_BOTTOM, 0, 1)) * (1 + layer * 0.08);
-  const yTop = Math.max(0.1, b.top * 0.62);
-  const t = clamp(y / yTop, 0, 1.3);
-  return (R_BIND + (rTop - R_BIND) * Math.pow(t, 0.72)) * (1 + layer * 0.04);
-}
+export { WRAP_BOTTOM, wrapRadiusAt } from '../bouquet/wrapShape';
 
 function gridGeometry(cols: number, rows: number, fn: (s: number, t: number) => { p: THREE.Vector3; uv: [number, number] }) {
   const pos: number[] = [],
@@ -91,8 +81,8 @@ export function buildWrap(wrap: Wrapping, b: Bounds, seed: number): THREE.Group 
   const g = new THREE.Group();
   g.name = 'wrap';
   const r = mulberry32(seed ^ 0x51ed);
-  const backTop = Math.max(0.1, b.top * 0.72);
-  const frontTop = Math.min(0.05, backTop * 0.32);
+  const backTop = wrapBackTop(b);
+  const frontTop = wrapFrontTop(b);
   const layers = wrap.layers.slice(0, 4);
   layers.forEach((layer, li) => {
     const mat = paperMaterial(layer.materialId, layer.color, layer.patternColor);

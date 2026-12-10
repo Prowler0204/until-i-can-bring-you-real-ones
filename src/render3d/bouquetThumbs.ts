@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import type { BouquetDoc } from '../bouquet/schema';
 import { buildBouquetObject } from './bouquetObject';
 import { disposeGroup } from './packaging';
-import { LIGHTING_BY_ID, studioEnvironment } from './lighting';
+import { LIGHTING_BY_ID } from './lighting';
 import { paintBackdrop } from './backdrop';
 import { BACKDROP_BY_ID } from '../catalog/materials';
+import { whenIdle } from './idle';
 
 /** Small bouquet portraits for the collection, rendered one at a time offscreen and cached. */
 const cache = new Map<string, Promise<string>>();
@@ -17,6 +18,7 @@ function ensure() {
   if (renderer) return renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.debug.checkShaderErrors = import.meta.env.DEV;
     renderer.setPixelRatio(1);
     renderer.setSize(W, H, false);
     renderer.toneMapping = THREE.NeutralToneMapping;
@@ -35,12 +37,13 @@ export function bouquetThumb(doc: BouquetDoc): Promise<string> {
   if (hit) return hit;
   const p = (chain = chain.then(
     () =>
-      new Promise<string>((resolve) => {
+      // one portrait per quiet moment, shaders compiled in parallel first: no frame is ever blocked
+      new Promise<string>((resolve) => void whenIdle(400).then(async () => {
         const r = ensure();
         if (!r) return resolve('');
         const scene = new THREE.Scene();
-        scene.environment = studioEnvironment(r);
-        scene.environmentIntensity = 0.5;
+        // no environment map: building one compiles heavy blur shaders (a ~300 ms freeze); a soft fill stands in
+        scene.add(new THREE.HemisphereLight('#ffffff', '#b8b0a4', 0.8));
         const L = LIGHTING_BY_ID.get(doc.scene.lighting) ?? LIGHTING_BY_ID.get('atelier')!;
         r.toneMappingExposure = L.exposure;
         scene.add(new THREE.HemisphereLight(L.ambientSky, L.ambientGround, L.ambient));
@@ -59,6 +62,7 @@ export function bouquetThumb(doc: BouquetDoc): Promise<string> {
         const dist = span / Math.tan(THREE.MathUtils.degToRad(15)) * 1.05;
         cam.position.set(0, cy + dist * 0.12, dist);
         cam.lookAt(0, cy, 0);
+        await r.compileAsync(scene, cam).catch(() => undefined);
         r.render(scene, cam);
         const c = document.createElement('canvas');
         c.width = W;
@@ -70,7 +74,7 @@ export function bouquetThumb(doc: BouquetDoc): Promise<string> {
         scene.remove(built.group);
         disposeGroup(built.group);
         c.toBlob((b) => resolve(b ? URL.createObjectURL(b) : ''), 'image/jpeg', 0.86);
-      }),
+      })),
   ) as Promise<string>);
   cache.set(key, p);
   return p;

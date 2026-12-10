@@ -1,6 +1,6 @@
 # Deployment: GitHub Pages
 
-> **Nothing has been pushed or published.** The first public push needs your explicit approval of what becomes public.
+> **Live since 2026-12-10:** https://prowler0204.github.io/until-i-can-bring-you-real-ones/ (repo: https://github.com/Prowler0204/until-i-can-bring-you-real-ones, public). Every push to `main` redeploys automatically. Commits use the GitHub noreply email for privacy.
 
 ## What would become public
 The built site (`dist/`): code, the procedural flower engine, generic copy, and the placeholder letter. There is no personal content. You can check the source with `git ls-files` before pushing.

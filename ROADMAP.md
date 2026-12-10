@@ -31,5 +31,5 @@ Gift bouquet with hidden messages, letter, private pack workshop and install, da
 - ⬜ Playwright end-to-end suite (only screenshot and perf harnesses exist)
 - ⬜ Accessibility audit with a screen reader
 
-## Phase 6: deployment ⬜
-Awaiting your approval (see DEPLOYMENT.md).
+## Phase 6: deployment ✅
+Live on GitHub Pages since 2026-12-10 (see DEPLOYMENT.md).

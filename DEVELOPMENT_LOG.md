@@ -1,7 +1,7 @@
 # Development log: single source of truth for status
 
-## Current status (2026-11-30, session 1)
-Phases 1–4 are implemented and Phase 5 is partly done. Nothing is deployed and there is no git repository yet; both are waiting for approval.
+## Current status (2026-12-10)
+**Deployed** (with approval) to https://prowler0204.github.io/until-i-can-bring-you-real-ones/ through GitHub Actions: typecheck, tests, build, private-file guard, then Pages. On the live site I checked the entrance, home, studio (3D) and the mobile library: no console errors and no CSP violations. Phases 1–4 are implemented and Phase 5 is partly done.
 
 ### Verified in a real browser (screenshots in `qa-output/`, git-ignored)
 - Entrance: the envelope with a wax seal and constellation stamp beside a flickering candle. Touching the seal glows the edges, then a noise-threshold burn with embers reveals the title and welcome line. Skip works.
@@ -54,7 +54,7 @@ Bugs found and fixed by it:
 2. Refine freesia (an arching one-sided spray with upward funnels), then re-check the full contact sheet.
 3. Test on a real phone: touch orbit versus drag, the bottom sheets, and PWA install.
 4. Accessibility pass: focus order in the studio, labels on the stage, a keyboard path for manual moves (the nudge buttons exist).
-5. After approval: `git init`, review the staged files, create the repository, push, enable Pages, then verify the live site.
+5. Personalisation: the owner prepares the private pack at `#/setup` on the live site and sends it to her.
 
 ## Decisions
 - No drei and no HDR downloads. The env map is RoomEnvironment PMREM; tone mapping is Neutral (ACES desaturated yellows).

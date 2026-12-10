@@ -3,6 +3,7 @@ import { usePrivate, PUBLIC_DEFAULTS } from '../private/content';
 import { useSettings, prefersReducedMotion, resolvedTheme } from '../app/settings';
 import { sfx } from '../audio/sfx';
 import { TITLE } from '../app/constants';
+import { setCovered } from '../app/cover';
 import SkyCanvas from '../sky/SkyCanvas';
 import type { EntranceLook, EntranceScene } from './scene';
 import './entrance.css';
@@ -49,6 +50,7 @@ export default function Entrance({ onDone, onLeave }: { onDone: () => void; onLe
   const finish = useCallback(() => {
     setPhase('leaving');
     onLeave?.();
+    setCovered(false);
     setTimeout(onDone, reduced ? 200 : 1100);
   }, [onDone, onLeave, reduced]);
 

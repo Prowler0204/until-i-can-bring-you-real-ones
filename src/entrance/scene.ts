@@ -226,7 +226,9 @@ export async function createEntranceScene(
   opts: { reduced: boolean; mobile: boolean; onPhase: (p: 'burning' | 'revealed') => void; onEmber: () => void },
 ): Promise<EntranceScene> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.mobile ? 1.75 : 2));
+  // the scene is soft (candlelight, paper, smoke): above ~1.25x the extra pixels only cost frames
+  const dprMax = Math.min(window.devicePixelRatio || 1, 1.25);
+  renderer.setPixelRatio(dprMax);
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -234,6 +236,9 @@ export async function createEntranceScene(
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // the candle never moves: its 6-face shadow cube is drawn once (and refreshed while the wax melts)
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -501,7 +506,8 @@ export async function createEntranceScene(
     started = -1,
     lastEmberSfx = 0,
     revealed = false,
-    burningSent = false;
+    burningSent = false,
+    meltShadowDone = false;
   const clock = new THREE.Timer();
   const sealV = new THREE.Vector3();
   const maxBurn = Math.hypot(ENV_W / 2, ENV_D / 2 + Math.abs(SEAL_Z)) + 0.04;
@@ -539,6 +545,10 @@ export async function createEntranceScene(
         // the wax softens and sinks into the burning paper
         const melt = clamp01(be / 700);
         seal.mesh.scale.set(1.22 * (1 + 0.08 * melt), 1.22 * Math.max(0.02, 1 - melt), 1.22 * (1 + 0.08 * melt));
+        if (melt < 1 || !meltShadowDone) {
+          renderer.shadowMap.needsUpdate = true;
+          meltShadowDone = melt >= 1;
+        }
         seal.material.opacity = 1 - clamp01((be - 300) / 500);
         seal.mesh.visible = seal.material.opacity > 0.01;
         const k = clamp01(be / BURN_MS);

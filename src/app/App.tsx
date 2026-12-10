@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { setCovered } from './cover';
 import { useRoute, href } from './router';
 import { useSettings, resolvedTheme, prefersReducedMotion } from './settings';
 import { Toasts, Icon, BrandMark } from './ui';
@@ -64,6 +65,10 @@ export default function App() {
   // While the opening plays, the site itself isn't mounted: nothing flashes behind the letter, and the
   // GPU and main thread are the opening's alone. The site mounts as the opening fades away.
   const [siteReady, setSiteReady] = useState(() => !entrance);
+  // the opening clears this itself the moment it starts to leave
+  useLayoutEffect(() => {
+    if (entrance) setCovered(true);
+  }, [entrance]);
 
   useEffect(() => {
     loadPrivate();
@@ -130,6 +135,7 @@ export default function App() {
         onDone={() => {
           entranceShownThisLoad = true;
           setSiteReady(true);
+          setCovered(false);
           setEntrance(false);
         }}
       />

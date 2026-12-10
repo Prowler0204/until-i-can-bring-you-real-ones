@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { forwardRef, memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { useCovered } from '../app/cover';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { BouquetDoc, Vec3 } from '../bouquet/schema';
 import { layoutBouquet, arrangementBounds, type Laid } from '../bouquet/arrange';
@@ -297,6 +298,8 @@ function Controls({ target, preset, cameraKey, autoRotate, bounds, enabledRef, r
   const ctrl = useMemo(() => new OrbitControls(camera, gl.domElement), [camera, gl]);
   const tween = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t0: number } | null>(null);
   useEffect(() => {
+    // (re)attach: listeners are idempotent, and a StrictMode remount has just disposed them
+    ctrl.connect(gl.domElement);
     ctrl.enableDamping = true;
     ctrl.dampingFactor = 0.08;
     ctrl.minDistance = 0.35;
@@ -312,7 +315,13 @@ function Controls({ target, preset, cameraKey, autoRotate, bounds, enabledRef, r
       ctrl.removeEventListener('change', onChange);
       ctrl.dispose();
     };
-  }, [ctrl, invalidate, target]);
+  }, [ctrl, gl, invalidate]);
+  // a new arrangement only moves the pivot; disposing here would unhook the pointer listeners for good
+  useEffect(() => {
+    ctrl.target.copy(target);
+    ctrl.update();
+    invalidate();
+  }, [ctrl, target, invalidate]);
   useEffect(() => {
     const d = CAMERA_PRESETS[preset].dir;
     // fit the whole arrangement (ground to tallest stem) with a little air around it
@@ -409,7 +418,7 @@ function DragHandler({ manual, dragRef, onDrag, onDragEnd, enabledRef }: { manua
  * so a page with a bouquet never freezes while the GPU driver compiles. The canvas stays blank and
  * fades in once ready.
  */
-function Warmup({ warm, onReady }: { warm: boolean; onReady: () => void }) {
+function Warmup({ warm, live: shown, onReady }: { warm: boolean; live: boolean; onReady: () => void }) {
   const { gl, scene, camera, invalidate } = useThree();
   useEffect(() => {
     let live = true;
@@ -425,8 +434,8 @@ function Warmup({ warm, onReady }: { warm: boolean; onReady: () => void }) {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (warm) invalidate();
-  }, [warm, invalidate]);
+    if (warm && shown) invalidate();
+  }, [warm, shown, invalidate]);
   return null;
 }
 
@@ -438,6 +447,7 @@ export const Stage = forwardRef<StageApi | null, StageProps>(function Stage(p, r
   const [lost, setLost] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
   const [warm, setWarm] = useState(false);
+  const covered = useCovered();
   const laid = useMemo(() => layoutBouquet(p.doc), [p.doc]);
   const bounds = useMemo(() => arrangementBounds(laid), [laid]);
   const container = p.doc.container ? CONTAINER_BY_ID.get(p.doc.container.typeId) ?? null : null;
@@ -505,7 +515,7 @@ export const Stage = forwardRef<StageApi | null, StageProps>(function Stage(p, r
       <Canvas
         key={canvasKey}
         className="stage-canvas"
-        frameloop={warm ? frameloop : 'never'}
+        frameloop={warm && !covered ? frameloop : 'never'}
         style={{ opacity: warm ? 1 : 0, transition: 'opacity 0.5s ease' }}
         dpr={p.dpr}
         shadows={p.shadows ? { type: THREE.PCFShadowMap } : false}
@@ -523,7 +533,7 @@ export const Stage = forwardRef<StageApi | null, StageProps>(function Stage(p, r
         }}
         onPointerMissed={() => p.interactive && p.onSelect?.(null)}
       >
-        <Warmup warm={warm} onReady={() => setWarm(true)} />
+        <Warmup warm={warm} live={!covered} onReady={() => setWarm(true)} />
         <Rig preset={preset} shadows={p.shadows} shadowMap={p.shadowMap} bounds={bounds} />
         <group ref={root}>
           {laid.map((L, i) => (

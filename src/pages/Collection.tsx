@@ -143,7 +143,7 @@ function Constellation({ items }: { items: BouquetDoc[] }) {
   }, []);
   return (
     <div className="constellation">
-      <p className="constellation-note">Each bouquet you keep becomes a star, joined to the one before it — a constellation that is entirely yours. It is decorative, not a real one.</p>
+      <p className="constellation-note">Each bouquet you keep becomes a star, joined to the one before it, so your collection draws its own constellation.</p>
       <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="list" aria-label="Your bouquets as stars">
         {bg.map((s, i) => (
           <circle key={i} cx={s.x} cy={s.y} r={s.s * 0.12} fill="#f4f2ff" opacity={s.o} />
@@ -186,8 +186,8 @@ function Constellation({ items }: { items: BouquetDoc[] }) {
       )}
       {!items.length && (
         <div className="empty-state" style={{ position: 'absolute', inset: 0, placeContent: 'center', color: 'rgba(236,229,211,.7)' }}>
-          <p className="script">An empty sky, for now.</p>
-          <p>Keep a bouquet and its star will appear here.</p>
+          <p className="script">No stars yet.</p>
+          <p>Each bouquet you keep adds a star here.</p>
         </div>
       )}
     </div>
@@ -243,9 +243,8 @@ export default function Collection() {
     <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Your collection</p>
-          <h1 className="display">Flowers that keep</h1>
-          <p>Everything here is saved on this device. Export a backup from Preferences now and then — browser storage can be cleared.</p>
+          <h1 className="display">Your bouquets</h1>
+          <p>Everything here is saved on this device. Browsers sometimes clear their storage, so export a backup from Preferences now and then.</p>
         </div>
         <div className="row">
           <GiftImport
@@ -279,7 +278,7 @@ export default function Collection() {
         ) : (
           <div className="empty-state">
             <p className="script">No photographs yet.</p>
-            <p>Use “Photograph” in the studio — each picture you take is kept here too.</p>
+            <p>Use “Photograph” in the studio. Every picture you take is kept here too.</p>
           </div>
         )
       ) : (
@@ -359,8 +358,8 @@ export default function Collection() {
             </ul>
           ) : (
             <div className="empty-state">
-              <p className="script">{tab === 'trash' ? 'Nothing here.' : tab === 'received' ? 'No flowers yet.' : tab === 'sent' ? 'Nothing sent yet.' : 'A blank page.'}</p>
-              <p>{tab === 'received' ? 'When someone sends you a bouquet link or gift file, it lands here.' : tab === 'sent' ? 'Bouquets you send are remembered here.' : tab === 'trash' ? 'Deleted bouquets would wait here.' : 'Bouquets you keep from the studio appear here.'}</p>
+              <p className="script">{tab === 'trash' ? 'The trash is empty.' : tab === 'received' ? 'No flowers received yet.' : tab === 'sent' ? 'Nothing sent yet.' : 'No bouquets yet.'}</p>
+              <p>{tab === 'received' ? 'When someone sends you a bouquet link or gift file, it lands here.' : tab === 'sent' ? 'Bouquets you send are remembered here.' : tab === 'trash' ? 'Deleted bouquets wait here until you remove them for good.' : 'Bouquets you keep from the studio appear here.'}</p>
               {tab === 'mine' && (
                 <button className="btn" onClick={() => navigate('/studio')}>
                   Make a bouquet

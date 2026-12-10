@@ -3,9 +3,9 @@ import { STATIONERY_BY_ID, SEAL_BY_ID } from '../catalog/materials';
 
 export const CARD_FONTS: Record<Card['font'], string> = {
   script: "'Mrs Saint Delafield', cursive",
-  serif: "'Cormorant Garamond', Georgia, serif",
-  hand: "'Cormorant Garamond', Georgia, serif",
-  sans: "'Inter Variable', system-ui, sans-serif",
+  serif: "'IM Fell English', Georgia, serif",
+  hand: "'IM Fell English', Georgia, serif",
+  sans: "'Source Sans 3 Variable', system-ui, sans-serif",
 };
 
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number) {

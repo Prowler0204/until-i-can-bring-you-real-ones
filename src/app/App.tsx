@@ -28,7 +28,7 @@ const NAV = [
   { path: '/keepsakes', label: 'Keepsakes', icon: Icon.letter },
 ];
 
-const THEME_COLOR = { daylight: '#f3eee5', midnight: '#0c1120', dusk: '#ebe5ef' };
+const THEME_COLOR = { daylight: '#e2d8c6', midnight: '#0a1222', dusk: '#18161b' };
 
 let entranceShownThisLoad = false;
 
@@ -79,6 +79,15 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [route.path]);
 
+  // the top bar is see-through over the sky until the page scrolls under it
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const f = () => setScrolled(window.scrollY > 8);
+    f();
+    window.addEventListener('scroll', f, { passive: true });
+    return () => window.removeEventListener('scroll', f);
+  }, []);
+
   if (route.path === '/contact')
     return (
       <Suspense fallback={null}>
@@ -87,20 +96,20 @@ export default function App() {
     );
 
   const cycleTheme = () => {
-    const order = ['daylight', 'midnight', 'dusk'] as const;
-    setS({ theme: order[(order.indexOf(resolved) + 1) % order.length] });
+    const order = ['midnight', 'daylight', 'dusk'] as const;
+    setS({ theme: order[(order.indexOf(resolved) + 1) % order.length], themeChosen: true });
   };
   const ThemeIcon = resolved === 'midnight' ? Icon.moon : resolved === 'dusk' ? Icon.dusk : Icon.sun;
   const studio = route.path === '/studio';
 
   return (
     <div className={'app route-' + (route.path.slice(1) || 'home')}>
-      <SkyCanvas intensity={resolved === 'midnight' ? 1 : resolved === 'dusk' ? 0.55 : 0.32} reduced={reduced} />
+      <SkyCanvas intensity={1} theme={resolved} reduced={reduced} />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="topbar">
-        <a className="brand" href={href('/')} aria-label={TITLE + ' — home'}>
+      <header className={'topbar' + (scrolled ? ' scrolled' : '')}>
+        <a className="brand" href={href('/')} aria-label={TITLE + ', home'}>
           <BrandMark />
           <span className="brand-name">{TITLE}</span>
         </a>
@@ -133,7 +142,7 @@ export default function App() {
           {route.path === '/gift' && <Receive payload={route.rest} />}
           {!['/', '/studio', '/library', '/collection', '/keepsakes', '/preferences', '/setup', '/gift'].includes(route.path) && (
             <div className="page">
-              <h1 className="display">This page has drifted off.</h1>
+              <h1 className="display">There is no page at this address.</h1>
               <p>
                 <a href={href('/')}>Return to the atelier</a>
               </p>

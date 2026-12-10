@@ -3,8 +3,17 @@
 ## Current status (2026-12-10)
 **Deployed** (with approval) to https://prowler0204.github.io/until-i-can-bring-you-real-ones/ through GitHub Actions: typecheck, tests, build, private-file guard, then Pages. On the live site I checked the entrance, home, studio (3D) and the mobile library: no console errors and no CSP violations. Phases 1–4 are implemented and Phase 5 is partly done.
 
+### Redesign in progress (2026-12-10, not committed, not deployed)
+This is a local working-tree redesign. **Nothing is committed or pushed; the live site still runs the previous design.**
+- **Palette:** Night uses navy, sand and tangerine (default); Morning is the same palette on sand paper; Dusk uses charcoal, dusty purple and gold. The tokens are in `global.css`, the sky colours in `src/sky/render.ts` STYLES, swatches in Preferences, and theme-color in App, index.html and the manifest. Verified by screenshot on the home page in all three themes, the studio (Night), the library (Dusk) and keepsakes on mobile (Morning).
+- **Opening rebuilt** as a three.js scene (see DESIGN_SYSTEM.md, "The opening"). Verified in headed Chrome at 1440×900 (Night and Dusk) and on mobile at 390×844 (idle, burning, revealed), plus reduced motion (still scene, then Enter shows the title). Bugs fixed on the way:
+  - The old entrance painted white in dev: React StrictMode's cleanup forced the context lost, and the remount reused the dead canvas. The fix is a fresh canvas per mount.
+  - The seal's tap target was projected before the camera matrices had been updated, which put it off-screen. Fixed.
+- **Not yet verified:** the opening without WebGL, a real phone, and frame rate during the burn on a weak GPU. The flowers agent's partial work (paper shading and wrinkles in `packaging.ts`/`textures.ts`, the `lamplight` preset, now used for Night) renders without errors but hasn't been reviewed in detail.
+- tsc clean, 31 tests passing, build OK.
+
 ### Verified in a real browser (screenshots in `qa-output/`, git-ignored)
-- Entrance: the envelope with a wax seal and constellation stamp beside a flickering candle. Touching the seal glows the edges, then a noise-threshold burn with embers reveals the title and welcome line. Skip works.
+- Entrance (previous 2D version, now replaced; see above).
 - Home: the gift bouquet (theme-aware backdrop), letter, daily flower, Just because, moods and templates. Checked in daylight and midnight.
 - Studio (desktop 1440 and 1200, mobile 390): catalog thumbnails, the 3D bouquet, inspector, toolbar, and bottom sheets on mobile.
 - Illustrated mode: watercolour, ink and vintage styles all render distinctly.

@@ -47,9 +47,8 @@ export default function Keepsakes() {
     <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Keepsakes</p>
           <h1 className="display">{tab === 'letters' ? 'Letters' : 'Memories'}</h1>
-          <p>{tab === 'letters' ? 'Words that are meant to be kept. Letters stay on this device.' : 'A scrapbook of photographs and the stories behind them. Only what you add is here — nothing is filled in for you.'}</p>
+          <p>{tab === 'letters' ? 'Words that are meant to be kept. Letters stay on this device.' : 'Photographs and the stories behind them. Only what you add appears here.'}</p>
         </div>
         <div className="row">
           {tab === 'letters' ? (
@@ -193,7 +192,7 @@ export default function Keepsakes() {
             </>
           }
         >
-          <p>“{confirm.title || 'Untitled'}” will be removed from this device. This can't be undone — a backup from Preferences would still contain it.</p>
+          <p>“{confirm.title || 'Untitled'}” will be removed from this device. This can't be undone, though a backup made in Preferences would still contain it.</p>
         </Modal>
       )}
     </div>

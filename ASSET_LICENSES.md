@@ -9,12 +9,21 @@
 - Sounds are WebAudio synthesis (`src/audio/sfx.ts`).
 - The favicon and PWA icons are original SVG (`public/favicon.svg`), rendered to PNG by `tools/make-icons.mjs`.
 
+## Star data
+`src/sky/stardata.ts` is generated from the data files of [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD 3-Clause licence, copyright (c) 2015 Olaf Frohn. It covers:
+- **Stars:** to magnitude 5.6, from XHIP, An Extended Hipparcos Compilation (Anderson & Francis 2012, VizieR V/137D).
+- **Constellation figures and name positions:** after the IAU constellation pages, with line modifications by Olaf Frohn.
+
+d3-celestial's Milky Way outline (`mw.json`, from the Milky Way Outline Catalog by Jose R. Vieira) is **not** used because its licence is unclear. The Milky Way on this site is synthesised in code along the galactic plane.
+
 ## Fonts (self-hosted from npm, SIL Open Font License 1.1)
-| Font | Package |
-|---|---|
-| Cormorant Garamond | @fontsource/cormorant-garamond |
-| Inter (variable) | @fontsource-variable/inter |
-| Mrs Saint Delafield | @fontsource/mrs-saint-delafield |
+| Font | Package | Used for |
+|---|---|---|
+| IM Fell English (roman and italic) | @fontsource/im-fell-english | titles, flower names, letters |
+| Source Sans 3 (variable) | @fontsource-variable/source-sans-3 | interface text |
+| Mrs Saint Delafield | @fontsource/mrs-saint-delafield | handwriting on the envelope and signatures |
+
+The earlier fonts (Cormorant Garamond, Inter) are no longer imported.
 
 ## Runtime dependencies
 | Package | Licence |

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stage, CAMERA_PRESETS, webglAvailable, type CameraPreset, type StageApi } from '../render3d/Stage';
 import { useStudio } from '../bouquet/studioStore';
-import { useSettings, qualityProfile, prefersReducedMotion } from '../app/settings';
+import { useSettings, qualityProfile, prefersReducedMotion, resolvedTheme } from '../app/settings';
+import { SKY_LIGHTING } from '../app/constants';
 import CatalogPanel, { type AnyDef } from '../studio/CatalogPanel';
 import Inspector, { SelectedPanel, type InspectorTab } from '../studio/Inspector';
 import { Icon, toast } from '../app/ui';
@@ -110,7 +111,7 @@ export default function Studio() {
     useSettings.getState().pushRecent(d.id);
     sfx('place');
     const n = useStudio.getState().doc.stems.length;
-    if (n === q.maxFlowersSoft) toast(`That's ${n} stems — a generous bouquet. On this device it may start to feel slower; Performance mode in Preferences can help.`);
+    if (n === q.maxFlowersSoft) toast(`That's ${n} stems, a generous bouquet. It may start to feel slower on this device; the Light quality setting in Preferences can help.`);
   }, [q.maxFlowersSoft]);
 
   const onDrag = useCallback((id: string, pos: [number, number, number]) => useStudio.getState().updateStem(id, { pos }, false), []);
@@ -182,6 +183,7 @@ export default function Studio() {
               manual={s.mode === 'manual'}
               onDrag={onDrag}
               onDragStart={onDragStart}
+              lighting={s.doc.scene.backdrop === 'transparent' ? SKY_LIGHTING[resolvedTheme(settings.theme)] : undefined}
               camera={cam}
               cameraKey={camKey}
               arrival={s.arrival}
@@ -195,10 +197,10 @@ export default function Studio() {
           )}
           {empty && (
             <div className="stage-empty">
-              <p className="script">Begin anywhere.</p>
-              <p className="serif">Choose a flower from the library, or let the atelier start one for you.</p>
+              <h2 className="display">An empty wrap</h2>
+              <p>Pick flowers from the list to fill it, or start from a finished bouquet and change what you like.</p>
               <div className="row">
-                <button className="btn" onClick={() => s.load(buildFromTemplate(TEMPLATES[0], Date.now() % 1e9))}>
+                <button className="btn gold" onClick={() => s.load(buildFromTemplate(TEMPLATES[0], Date.now() % 1e9))}>
                   Start with sunflowers
                 </button>
                 <button
@@ -208,7 +210,7 @@ export default function Studio() {
                     sfx('paper');
                   }}
                 >
-                  <Icon.sparkle /> Surprise me
+                  Surprise me
                 </button>
               </div>
             </div>
@@ -258,7 +260,7 @@ export default function Studio() {
                 sfx('paper');
               }}
             >
-              <Icon.sparkle /> Surprise me
+              Surprise me
             </button>
           </div>
           {renderMode === '3d' && (

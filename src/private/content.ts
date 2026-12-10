@@ -40,7 +40,7 @@ export const PUBLIC_DEFAULTS = {
   openingLetter: {
     title: 'A letter is waiting for its words',
     body:
-      'This is a placeholder for the opening letter.\n\nThe real letter is not part of this public website. It is written privately, sealed into a gift pack, and opened only on your device — so it never appears in the code or on the internet.\n\nUntil then: these flowers are yours. Make as many bouquets as you like. They will keep.',
+      'This is a placeholder for the opening letter.\n\nThe real letter is not part of this public website. It is written privately, sealed into a gift pack, and opened only on your device, so it never appears in the code or on the internet.\n\nUntil then: these flowers are yours. Make as many bouquets as you like. They will keep.',
     signoff: '',
   },
   dailyMessages: ['A flower for today.', 'Today’s bloom, picked for you.', 'One more for the collection.', 'Something small and bright for your day.'],

@@ -11,10 +11,10 @@ import { sfx } from '../audio/sfx';
 import { href } from '../app/router';
 
 const THEMES: { id: ThemeId; name: string; sw: string[] }[] = [
-  { id: 'system', name: 'Follow my device', sw: ['#f3eee5', '#0c1120'] },
-  { id: 'daylight', name: 'Daylight Atelier', sw: ['#f3eee5', '#8a9a7b', '#2f4a35', '#e2a72a'] },
-  { id: 'midnight', name: 'Midnight Observatory', sw: ['#0c1120', '#19213a', '#ece5d3', '#e3b85c'] },
-  { id: 'dusk', name: 'Lavender Dusk', sw: ['#ebe5ef', '#c9bcdc', '#2b2437', '#c99a45'] },
+  { id: 'midnight', name: 'Night', sw: ['#0a1222', '#1c2a48', '#ecdfc6', '#f2853a'] },
+  { id: 'daylight', name: 'Morning', sw: ['#e2d8c6', '#f5d6b4', '#16223c', '#f2853a'] },
+  { id: 'dusk', name: 'Dusk', sw: ['#18161b', '#6a5779', '#ece4e6', '#d8ae55'] },
+  { id: 'system', name: 'Follow my device', sw: ['#e2d8c6', '#0a1222'] },
 ];
 
 // Official, user-initiated links only — no audio is downloaded or embedded automatically.
@@ -84,8 +84,7 @@ export default function Preferences() {
     <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Preferences</p>
-          <h1 className="display">Make it feel right</h1>
+          <h1 className="display">Preferences</h1>
         </div>
       </header>
       <div className="prefs">
@@ -93,7 +92,7 @@ export default function Preferences() {
           <h2 className="serif">Theme</h2>
           <div className="theme-cards">
             {THEMES.map((t) => (
-              <button key={t.id} className="theme-card" aria-pressed={s.theme === t.id} onClick={() => s.set({ theme: t.id })}>
+              <button key={t.id} className="theme-card" aria-pressed={s.theme === t.id} onClick={() => s.set({ theme: t.id, themeChosen: true })}>
                 <span className="sw">
                   {t.sw.map((c) => (
                     <span key={c} style={{ background: c }} />
@@ -103,7 +102,7 @@ export default function Preferences() {
               </button>
             ))}
           </div>
-          <p className="hint">Themes change the room, not the flowers — a bouquet keeps its true colours in every theme.</p>
+          <p className="hint">Themes change the sky, not the flowers: a bouquet keeps its true colours in every theme.</p>
         </section>
 
         <section className="panel">
@@ -112,8 +111,8 @@ export default function Preferences() {
             <span>Quality</span>
             <select className="select" value={s.quality} onChange={(e) => s.set({ quality: e.target.value as never })}>
               <option value="auto">Automatic (decides for this device)</option>
-              <option value="high">High — shadows, gentle sway, fine detail</option>
-              <option value="performance">Performance — lighter, for phones and older laptops</option>
+              <option value="high">High: shadows, gentle sway, fine detail</option>
+              <option value="performance">Light: for phones and older laptops</option>
             </select>
           </label>
           <label className="pref-row">
@@ -186,7 +185,7 @@ export default function Preferences() {
 
         <section className="panel">
           <h2 className="serif">A private gift pack</h2>
-          {pack ? <p>Your personal pack is open on this device{pack.recipientName ? ` — for ${pack.recipientName}` : ''}. Opening a newer pack adds its letters, memories and bouquets.</p> : <p>If you were given a private gift pack file, open it here. Its letters, photographs and bouquets are stored only on this device.</p>}
+          {pack ? <p>Your personal pack is open on this device{pack.recipientName ? `, for ${pack.recipientName}` : ''}. Opening a newer pack adds its letters, memories and bouquets.</p> : <p>If you were given a private gift pack file, open it here. Its letters, photographs and bouquets are stored only on this device.</p>}
           <label className="btn small" style={{ justifySelf: 'start' }}>
             Open a gift pack…
             <input
@@ -225,7 +224,7 @@ export default function Preferences() {
               style={{ justifySelf: 'start' }}
               onClick={async () => {
                 const ok = await requestPersistence();
-                toast(ok ? 'The browser will keep your flowers.' : 'The browser declined for now — keep a backup to be safe.');
+                toast(ok ? 'The browser will keep your flowers.' : 'The browser said no for now. Keep a backup to be safe.');
                 storageEstimate().then(setEst);
               }}
             >
@@ -292,7 +291,7 @@ export default function Preferences() {
             <p>You're using the installed version. It works offline for everything already saved here.</p>
           ) : (
             <>
-              <p>Add the atelier to your home screen to open it like an app — and offline, too.</p>
+              <p>Add it to your home screen to open it like an app, even offline.</p>
               <button
                 className="btn small"
                 style={{ justifySelf: 'start' }}

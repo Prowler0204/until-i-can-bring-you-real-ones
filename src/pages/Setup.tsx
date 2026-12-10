@@ -85,7 +85,7 @@ export default function Setup() {
     <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Pack workshop · for the sender</p>
+          <p className="eyebrow">For the sender</p>
           <h1 className="display">Prepare a private gift</h1>
           <p>Write the personal parts here: her name, the first letter, daily notes, special dates, photographs. They're saved in this browser while you work and exported as one file that you send her privately. None of it is part of the public website.</p>
         </div>
@@ -143,7 +143,7 @@ export default function Setup() {
 
         <section className="panel">
           <h2 className="serif">Daily notes</h2>
-          <p className="hint">One per line. Each day shows one, chosen by the date — the same all day.</p>
+          <p className="hint">One per line. Each day shows one, chosen by the date, and it stays the same all day.</p>
           <textarea className="textarea" value={d.daily} onChange={(e) => set({ daily: e.target.value })} />
         </section>
 
@@ -199,7 +199,7 @@ export default function Setup() {
           {d.memories.map((m, i) => (
             <div key={i} className="editor-form" style={{ borderBottom: '1px solid var(--line)', paddingBottom: 12 }}>
               <label className="btn small" style={{ justifySelf: 'start' }}>
-                {m.photoId ? 'Photo added ✓ — change' : 'Add a photo'}
+                {m.photoId ? 'Change the photo' : 'Add a photo'}
                 <input
                   type="file"
                   accept="image/*"
@@ -244,7 +244,7 @@ export default function Setup() {
 
         <section className="panel">
           <h2 className="serif">Songs</h2>
-          <p className="hint">Paste official links (Spotify, Apple Music or YouTube). Teenage Dirtbag has several well-known versions — link the one you mean.</p>
+          <p className="hint">Paste official links (Spotify, Apple Music or YouTube). Teenage Dirtbag has several well-known versions, so link the one you mean.</p>
           {d.songs.map((s, i) => (
             <div key={i} className="two-col" style={{ gridTemplateColumns: '1fr 1fr 2fr auto', alignItems: 'end' }}>
               <input className="input" placeholder="Title" value={s.title} onChange={(e) => set({ songs: d.songs.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} />
@@ -273,7 +273,7 @@ export default function Setup() {
                   const json = utf8(JSON.stringify(pack));
                   const blob = pass ? new Blob([JSON.stringify(await seal(await deflate(json), pass))], { type: 'application/json' }) : new Blob([json as BlobPart], { type: 'application/json' });
                   downloadBlob(blob, `for-you${pass ? '.sealed' : ''}.giftpack.json`);
-                  if (!pass) toast('Unsealed pack downloaded — anyone with the file can read it.');
+                  if (!pass) toast('Unsealed pack downloaded. Anyone with the file can read it.');
                 } catch (e) {
                   toast((e as Error).message, 'error');
                 }

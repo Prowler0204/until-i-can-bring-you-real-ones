@@ -10,7 +10,7 @@ export default function Letter({ title, body, signoff, from, date, onClose, plac
   return (
     <div className="letter-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <article className="letter" role="dialog" aria-modal="true" aria-label={title}>
-        {placeholder && <p className="letter-flag">Placeholder — the real letter arrives in a private gift pack</p>}
+        {placeholder && <p className="letter-flag">This is a placeholder. The real letter arrives in a private gift pack.</p>}
         {date && <p className="letter-date">{date}</p>}
         <h2 className="letter-title">{title}</h2>
         <div className="letter-body">

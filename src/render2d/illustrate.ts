@@ -260,8 +260,8 @@ export function illustrate(doc: BouquetDoc, style: IllustrationStyle, selected?:
     <radialGradient id="vig"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5a3a1a" stop-opacity=".22"/></radialGradient>
   </defs>`;
   const title = vintage
-    ? `<text x="${fmt(minX + W / 2)}" y="${fmt(minY + 46)}" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="26" letter-spacing="4" fill="${line}">${esc(doc.name.toUpperCase())}</text>
-       <text x="${fmt(minX + W / 2)}" y="${fmt(maxY - 26)}" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-style="italic" font-size="15" fill="${line}">${esc(
+    ? `<text x="${fmt(minX + W / 2)}" y="${fmt(minY + 46)}" text-anchor="middle" font-family="IM Fell English, Georgia, serif" font-size="28" fill="${line}">${esc(doc.name)}</text>
+       <text x="${fmt(minX + W / 2)}" y="${fmt(maxY - 26)}" text-anchor="middle" font-family="IM Fell English, Georgia, serif" font-style="italic" font-size="15" fill="${line}">${esc(
          [...new Set(laid.map((l) => FLOWER_BY_ID.get(l.def.id)?.latin).filter(Boolean))].slice(0, 6).join(' · '),
        )}</text>
        <rect x="${fmt(minX + 14)}" y="${fmt(minY + 14)}" width="${fmt(W - 28)}" height="${fmt(H - 28)}" fill="none" stroke="${line}" stroke-width="1"/>

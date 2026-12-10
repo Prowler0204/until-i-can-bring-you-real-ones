@@ -11,7 +11,7 @@ const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/av
  */
 export async function importPhoto(file: File, maxSide = 1600): Promise<string> {
   if (!ALLOWED.includes(file.type)) throw new Error('Please choose a JPEG, PNG, WebP or GIF image.');
-  if (file.size > MAX_PHOTO_BYTES * 3) throw new Error('That image is very large — please choose one under 36 MB.');
+  if (file.size > MAX_PHOTO_BYTES * 3) throw new Error('That image is too large. Choose one under 36 MB.');
   let bmp: ImageBitmap;
   try {
     bmp = await createImageBitmap(file);

@@ -46,7 +46,6 @@ export default function Receive({ payload }: { payload: string }) {
       <div className="page">
         <header className="page-head">
           <div>
-            <p className="eyebrow">A gift</p>
             <h1 className="display">{err ? 'This gift could not be opened' : 'Open a gift'}</h1>
             <p>{err || 'If someone sent you a .bouquet file, open it here.'}</p>
           </div>

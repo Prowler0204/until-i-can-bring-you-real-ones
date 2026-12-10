@@ -85,7 +85,7 @@ export class StorageError extends Error {}
 
 function friendly(e: unknown): never {
   const name = (e as { name?: string })?.name;
-  if (name === 'QuotaExceededError') throw new StorageError('This browser has run out of space for the atelier. Nothing was deleted — export a backup, then remove large photos or old renders to make room.');
+  if (name === 'QuotaExceededError') throw new StorageError('This browser has run out of space for the atelier. Nothing was deleted. Export a backup, then remove large photos or old renders to make room.');
   throw new StorageError('Saving failed: ' + ((e as Error)?.message ?? 'unknown error'));
 }
 

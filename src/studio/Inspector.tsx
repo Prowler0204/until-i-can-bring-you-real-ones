@@ -107,7 +107,7 @@ export function SelectedPanel({ id }: { id: string }) {
         )}
       </Section>
       <Section title="Hidden message">
-        <textarea className="textarea short" maxLength={600} placeholder="Optional — revealed when this flower is touched in the gift view." value={stem.message ?? ''} onChange={(e) => update(id, { message: e.target.value || undefined }, false)} onBlur={() => useStudio.getState().checkpoint()} />
+        <textarea className="textarea short" maxLength={600} placeholder="Optional. It appears when this flower is touched." value={stem.message ?? ''} onChange={(e) => update(id, { message: e.target.value || undefined }, false)} onBlur={() => useStudio.getState().checkpoint()} />
       </Section>
       <div className="selected-actions">
         <button className="btn small" onClick={() => dup(id)}>
@@ -140,7 +140,7 @@ function StemSummary({ doc }: { doc: BouquetDoc }) {
     }
     return [...m.values()];
   }, [doc.stems]);
-  if (!groups.length) return <p className="hint">No stems yet — choose flowers from the library on the left.</p>;
+  if (!groups.length) return <p className="hint">No flowers yet. Choose some from the list on the left.</p>;
   return (
     <ul className="stem-summary">
       {groups.map((g) => (
@@ -304,7 +304,7 @@ export default function Inspector({ tab, setTab }: { tab: InspectorTab; setTab: 
               </>
             ) : (
               <div className="notice">
-                <p>No wrapping — a bare, hand-tied bunch.</p>
+                <p>No wrapping: a bare, hand-tied bunch.</p>
                 <button className="btn small" onClick={() => edit((d) => void (d.wrap = newBouquet().wrap))}>
                   Add wrapping
                 </button>
@@ -320,7 +320,7 @@ export default function Inspector({ tab, setTab }: { tab: InspectorTab; setTab: 
 
         {tab === 'ribbon' && (
           <>
-            {container && container.kind !== 'jar' && container.kind !== 'box' && <p className="hint">Vases don't take a ribbon — it will return if you wrap the bouquet.</p>}
+            {container && container.kind !== 'jar' && container.kind !== 'box' && <p className="hint">Vases don't take a ribbon. It comes back if you wrap the bouquet.</p>}
             <Section title="Material">
               <div className="chip-row wrap">
                 {RIBBONS.map((r) => (
@@ -403,7 +403,7 @@ export default function Inspector({ tab, setTab }: { tab: InspectorTab; setTab: 
               <input type="checkbox" checked={doc.card.show} onChange={(e) => edit((d) => void (d.card.show = e.target.checked))} /> Include a card with this bouquet
             </label>
             <Section title="Message">
-              <textarea className="textarea" maxLength={2000} placeholder="Write something — it travels with the bouquet." value={doc.card.text} onChange={(e) => edit((d) => void ((d.card.text = e.target.value), (d.card.show = true)), { history: false })} onBlur={() => useStudio.getState().checkpoint()} />
+              <textarea className="textarea" maxLength={2000} placeholder="Write something. It travels with the bouquet." value={doc.card.text} onChange={(e) => edit((d) => void ((d.card.text = e.target.value), (d.card.show = true)), { history: false })} onBlur={() => useStudio.getState().checkpoint()} />
             </Section>
             <Section title="Stationery">
               <div className="chip-row wrap">
@@ -449,8 +449,8 @@ export default function Inspector({ tab, setTab }: { tab: InspectorTab; setTab: 
               <div className="chip-row wrap">
                 {BACKDROPS.map((b) => (
                   <button key={b.id} className="chip" aria-pressed={doc.scene.backdrop === b.id} onClick={() => edit((d) => void ((d.scene.backdrop = b.id), (d.scene.lighting = b.lighting)))}>
-                    <span className="dot" style={{ background: b.kind === 'transparent' ? 'repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0/8px 8px' : `linear-gradient(${b.top}, ${b.bottom})` }} />
-                    {b.name}
+                    <span className="dot" style={{ background: b.kind === 'transparent' ? 'linear-gradient(var(--sky-top), var(--horizon))' : `linear-gradient(${b.top}, ${b.bottom})` }} />
+                    {b.kind === 'transparent' ? 'Open sky' : b.name}
                   </button>
                 ))}
               </div>

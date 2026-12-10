@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { Accessory, BouquetDoc, Ribbon, Wrapping } from '../bouquet/schema';
 import { WRAP_BY_ID, RIBBON_BY_ID, CONTAINER_BY_ID, ACCESSORY_BY_ID, type ContainerDef } from '../catalog/materials';
-import { wrapTexture, textTexture } from './textures';
+import { wrapTexture, textTexture, surfaceKind, surfaceNormal } from './textures';
 import { mulberry32, smoothstep, lerp, clamp } from '../botany/rng';
-import { getHeadGeometry, type FloraMaterials } from '../botany/build';
+import { getHeadGeometry, addTissueLighting, type FloraMaterials } from '../botany/build';
 import { FLOWER_BY_ID } from '../catalog/flowers';
 import type { Laid } from '../bouquet/arrange';
 
@@ -55,19 +55,31 @@ function paperMaterial(materialId: string, color: string, patternColor: string) 
   const w = WRAP_BY_ID.get(materialId) ?? WRAP_BY_ID.get('kraft')!;
   const map = wrapTexture(w.pattern, color, patternColor);
   const lace = w.pattern === 'lace';
+  const kind = surfaceKind(w.pattern);
+  const film = kind === 'film';
+  const fabric = kind === 'fabric';
+  // paper is matte and fibrous: little specular, a soft sheen tinted by its own colour
+  const tint = new THREE.Color(color);
+  const ns = film ? 0.5 : kind === 'crinkle' ? 0.75 : kind === 'kraft' ? 0.6 : fabric ? 0.35 : 0.55;
   const m = new THREE.MeshPhysicalMaterial({
     map,
-    roughness: w.roughness,
+    normalMap: surfaceNormal(kind),
+    normalScale: new THREE.Vector2(ns, ns),
+    roughness: film ? w.roughness : Math.max(w.roughness, 0.78),
     metalness: w.metalness ?? 0,
-    sheen: w.sheen,
-    sheenColor: new THREE.Color('#ffffff'),
-    sheenRoughness: 0.6,
+    specularIntensity: film ? 1 : w.pattern === 'pearl' ? 0.8 : fabric ? 0.35 : 0.3,
+    sheen: film ? 0 : Math.max(w.sheen * 0.6, 0.12),
+    sheenColor: tint.clone().lerp(new THREE.Color('#fff6e8'), 0.6),
+    sheenRoughness: 0.7,
     side: THREE.DoubleSide,
     transparent: w.opacity < 1 || lace,
-    opacity: w.opacity,
+    // vellum and tissue diffuse light rather than show through like film: mostly opaque, glowing
+    opacity: w.opacity < 1 && !film && !lace ? Math.min(0.92, w.opacity + 0.2) : w.opacity,
     alphaTest: lace ? 0.35 : 0,
     depthWrite: w.opacity > 0.55,
   });
+  // light glows through paper from behind (thin sheets more so); film stays clear
+  if (!film) addTissueLighting(m, { trans: w.opacity < 1 ? 0.6 : kind === 'kraft' ? 0.25 : 0.4, wrap: 0.35 });
   return m;
 }
 
@@ -100,10 +112,15 @@ export function buildWrap(wrap: Wrapping, b: Bounds, seed: number): THREE.Group 
       const off = r() * 0.6 + li * 0.5;
       for (let k = 0; k < K; k++) panels.push({ c: off + (k / K) * Math.PI * 2, span: ((Math.PI * 2) / K) * 1.45 });
     }
+    const film = surfaceKind((WRAP_BY_ID.get(layer.materialId) ?? WRAP_BY_ID.get('kraft')!).pattern) === 'film';
     panels.forEach((P, pi) => {
       const ph = r() * 10;
+      const ph2 = r() * 10;
+      const ph3 = r() * 10;
       const pleats = 2 + Math.floor(r() * 3);
-      const geo = gridGeometry(14, 16, (s, t) => {
+      // soft, irregular wrinkles: paper never sits as a perfect cone (film crinkles finer)
+      const wk = film ? 0.022 : 0.016;
+      const geo = gridGeometry(28, 22, (s, t) => {
         const phi = P.c + (s - 0.5) * P.span;
         const back = (1 - Math.sin(phi)) / 2; // 1 at the back (−z), 0 at the front
         let top = lerp(frontTop, backTop, Math.pow(back, 0.8)) * heightK;
@@ -111,11 +128,14 @@ export function buildWrap(wrap: Wrapping, b: Bounds, seed: number): THREE.Group 
         if (wrap.shape === 'korean') top += 0.075 * Math.pow(edge, 1.3) * Math.pow(back, 1.6);
         else if (wrap.shape === 'ruffle') top += 0.008 * Math.sin(s * Math.PI * 7 + ph);
         else top += 0.018 * Math.sin(s * Math.PI);
+        // a hand-torn, slightly uneven top edge
+        top += 0.004 * Math.sin(s * 17 + ph2) + 0.0025 * Math.sin(s * 41 + ph3);
         const tb = 0.34;
         const y = t < tb ? lerp(WRAP_BOTTOM - L * 0.004, 0, t / tb) : lerp(0, top, (t - tb) / (1 - tb));
         let rad = wrapRadiusAt(y, b) * radialK;
         const up = smoothstep(0.35, 1, t);
         rad *= 1 + (0.05 + (wrap.shape === 'ruffle' ? 0.06 : 0)) * Math.sin(s * Math.PI * pleats * 2 + ph) * up;
+        rad *= 1 + wk * (Math.sin(s * 11 + t * 3 + ph2) * Math.sin(t * 9 - s * 4 + ph3) + 0.5 * Math.sin(s * 23 + t * 13 + ph)) * (0.3 + up);
         rad += (wrap.shape === 'korean' ? 0.012 : 0.025) * Math.pow(smoothstep(0.8, 1, t), 2); // curled rim
         // sheets taper toward their side edges so overlaps look tucked
         rad *= 1 - 0.035 * (1 - edge) * up;

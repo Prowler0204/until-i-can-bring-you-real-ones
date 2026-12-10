@@ -7,7 +7,7 @@ import { layoutBouquet, arrangementBounds, type Laid } from '../bouquet/arrange'
 import { buildFlowerObject, floraMaterials, groundYFor } from './bouquetObject';
 import { buildWrap, buildRibbon, buildContainer, buildAccessories, disposeGroup, type Bounds } from './packaging';
 import { CONTAINER_BY_ID, BACKDROP_BY_ID } from '../catalog/materials';
-import { LIGHTING_BY_ID, studioEnvironment, type LightingPreset } from './lighting';
+import { LIGHTING_BY_ID, studioEnvironment, fillPosOf, rimPosOf, type LightingPreset } from './lighting';
 import { paintBackdrop } from './backdrop';
 
 export type CameraPreset = 'front' | 'three-quarter' | 'side' | 'top' | 'low';
@@ -134,8 +134,9 @@ function Rig({ preset, shadows, shadowMap, bounds }: { preset: LightingPreset; s
     <>
       <hemisphereLight args={[preset.ambientSky, preset.ambientGround, preset.ambient]} />
       <directionalLight ref={key} color={preset.key} intensity={preset.keyIntensity} position={preset.keyPos} castShadow={shadows} shadow-mapSize={[shadowMap, shadowMap]} />
-      <directionalLight color={preset.fill} intensity={preset.fillIntensity} position={[-1.5, 0.6, 1.2]} />
-      <directionalLight color={preset.rim} intensity={preset.rimIntensity} position={[-0.6, 1.2, -2.0]} />
+      <directionalLight color={preset.fill} intensity={preset.fillIntensity} position={fillPosOf(preset)} />
+      <directionalLight color={preset.rim} intensity={preset.rimIntensity} position={rimPosOf(preset)} />
+      {preset.rim2 && preset.rim2Intensity ? <directionalLight color={preset.rim2} intensity={preset.rim2Intensity} position={preset.rim2Pos ?? [1.4, 1.0, -1.6]} /> : null}
     </>
   );
 }
@@ -154,25 +155,52 @@ function fadingShadowMaterial(opacity: number, fade: number) {
   return m;
 }
 
-function Ground({ y, radius, shadows }: { y: number; radius: number; shadows: boolean }) {
-  const shadowMat = useMemo(() => fadingShadowMaterial(0.2, Math.max(0.35, radius * 2.2)), [radius]);
-  const tex = useMemo(() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const x = c.getContext('2d')!;
-    const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, 'rgba(0,0,0,0.42)');
-    g.addColorStop(0.5, 'rgba(0,0,0,0.14)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = g;
-    x.fillRect(0, 0, 128, 128);
-    return new THREE.CanvasTexture(c);
-  }, []);
+/** Soft radial falloff (grey levels, read as an alphaMap) shared by the contact shadow and the light pool. */
+let falloffTex: THREE.CanvasTexture | null = null;
+function falloff() {
+  if (falloffTex) return falloffTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#000';
+  x.fillRect(0, 0, 128, 128);
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  // gaussian-like: no visible rim where the disc ends
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    const v = Math.round(255 * Math.exp(-t * t * 4.2) * (1 - t));
+    g.addColorStop(t, `rgb(${v},${v},${v})`);
+  }
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  falloffTex = new THREE.CanvasTexture(c);
+  return falloffTex;
+}
+
+/**
+ * Warm light pool: a soft, low-alpha glow on the invisible ground. On a transparent stage it is
+ * composited over the page's own night sky, like lamplight spilling around the bouquet's foot.
+ * (Plain alpha blending, so the canvas stays valid premultiplied output in every browser.)
+ */
+function poolMaterial(color: string, strength: number) {
+  return new THREE.MeshBasicMaterial({ color, alphaMap: falloff(), opacity: strength, transparent: true, depthWrite: false, toneMapped: false });
+}
+
+function Ground({ y, radius, shadows, preset }: { y: number; radius: number; shadows: boolean; preset: LightingPreset }) {
+  const shadowMat = useMemo(() => fadingShadowMaterial(0.2 * (preset.contact ?? 1), Math.max(0.35, radius * 2.2)), [radius, preset.contact]);
+  const contactMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: falloff(), transparent: true, depthWrite: false, opacity: 0.5 * (preset.contact ?? 1) }), [preset.contact]);
+  const pool = preset.pool;
+  const poolMat = useMemo(() => (pool ? poolMaterial(pool.color, pool.strength) : null), [pool]);
+  useEffect(() => () => void (contactMat.dispose(), poolMat?.dispose(), shadowMat.dispose()), [contactMat, poolMat, shadowMat]);
   return (
     <group position={[0, y, 0]}>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.0005, 0.02]} renderOrder={-1}>
+      {poolMat && (
+        <mesh rotation-x={-Math.PI / 2} position={[0.04, 0.0002, 0.05]} renderOrder={-2} material={poolMat}>
+          <planeGeometry args={[radius * 3.8, radius * 2.7]} />
+        </mesh>
+      )}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.0005, 0.02]} renderOrder={-1} material={contactMat}>
         <planeGeometry args={[radius * 2.6, radius * 2.0]} />
-        <meshBasicMaterial map={tex} transparent depthWrite={false} />
       </mesh>
       {shadows && (
         <mesh rotation-x={-Math.PI / 2} receiveShadow material={shadowMat}>
@@ -475,7 +503,7 @@ export const Stage = forwardRef<StageApi | null, StageProps>(function Stage(p, r
           <Prim deps={accDeps} build={() => buildAccessories(p.doc, { laid, bounds, hasWrap: !!p.doc.wrap && !container, container, photos: p.photos ?? new Map(), mats, groundY })} />
         </group>
         {p.interactive && <Halo laid={selectedLaid} />}
-        <Ground y={groundY} radius={Math.max(0.15, bounds.radius)} shadows={p.shadows} />
+        <Ground y={groundY} radius={Math.max(0.15, bounds.radius)} shadows={p.shadows} preset={preset} />
         <Controls target={target} preset={p.camera ?? 'three-quarter'} cameraKey={p.cameraKey ?? 0} autoRotate={!!p.autoRotate} bounds={bounds} enabledRef={enabledRef} reducedMotion={!!p.reducedMotion} groundY={groundY} />
         <DragHandler manual={!!p.manual} dragRef={dragRef} onDrag={p.onDrag} onDragEnd={p.onDragEnd} enabledRef={enabledRef} />
         <ApiBridge apiRef={apiRef} outer={ref} root={root} target={target} bounds={bounds} groundY={groundY} />

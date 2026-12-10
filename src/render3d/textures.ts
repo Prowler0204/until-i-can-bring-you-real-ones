@@ -87,6 +87,119 @@ function sunflowerMotif(ctx: CanvasRenderingContext2D, x: number, y: number, R: 
   ctx.fill();
 }
 
+/** Paper "formation": the faint cloudy unevenness of real paper, at two scales, warm and cool. */
+function formation(ctx: CanvasRenderingContext2D, size: number, seed: number, strength = 1) {
+  blotches(ctx, size, 10, '#5a4630', 0.07 * strength, seed);
+  blotches(ctx, size, 28, '#ffffff', 0.12 * strength, seed + 1);
+  blotches(ctx, size, 64, '#3a3020', 0.05 * strength, seed + 2);
+}
+
+export type SurfaceKind = 'paper' | 'kraft' | 'crinkle' | 'fabric' | 'film';
+
+/** Which relief a wrap pattern gets: fibrous paper, creased tissue, woven cloth or clear film. */
+export function surfaceKind(pattern: PatternKind): SurfaceKind {
+  switch (pattern) {
+    case 'kraft':
+    case 'newspaper':
+    case 'parchment':
+      return 'kraft';
+    case 'tissue':
+    case 'mulberry':
+      return 'crinkle';
+    case 'linen':
+    case 'velvet':
+    case 'lace':
+    case 'gingham':
+      return 'fabric';
+    case 'clear':
+      return 'film';
+    default:
+      return 'paper';
+  }
+}
+
+const normalCache = new Map<SurfaceKind, THREE.CanvasTexture>();
+/**
+ * Tangent-space normal map for wrapping materials, built from a procedural height field
+ * (long soft creases, pressed fibres, fine grain) with a wrap-around Sobel filter so it tiles.
+ */
+export function surfaceNormal(kind: SurfaceKind): THREE.CanvasTexture {
+  const hit = normalCache.get(kind);
+  if (hit) return hit;
+  const S = 512;
+  const [c, ctx] = canvas(S);
+  const r = mulberry32(kind.length * 7919 + 3);
+  ctx.fillStyle = 'rgb(128,128,128)';
+  ctx.fillRect(0, 0, S, S);
+  // creases: soft ridges and valleys across the sheet, drawn 3×3 so the tile wraps seamlessly
+  const crease = (x: number, y: number, a: number, len: number, w: number, up: boolean, alpha: number) => {
+    const dx = Math.cos(a),
+      dy = Math.sin(a),
+      nx = -dy,
+      ny = dx;
+    for (let ox = -S; ox <= S; ox += S)
+      for (let oy = -S; oy <= S; oy += S) {
+        const cx = x + ox,
+          cy = y + oy;
+        const g = ctx.createLinearGradient(cx - nx * w, cy - ny * w, cx + nx * w, cy + ny * w);
+        const v = up ? 255 : 0;
+        g.addColorStop(0, `rgba(${v},${v},${v},0)`);
+        g.addColorStop(0.5, `rgba(${v},${v},${v},${alpha})`);
+        g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(cx - dx * len - nx * w, cy - dy * len - ny * w);
+        ctx.lineTo(cx + dx * len - nx * w, cy + dy * len - ny * w);
+        ctx.lineTo(cx + dx * len + nx * w, cy + dy * len + ny * w);
+        ctx.lineTo(cx - dx * len + nx * w, cy - dy * len + ny * w);
+        ctx.fill();
+      }
+  };
+  const nCrease = kind === 'crinkle' ? 70 : kind === 'film' ? 40 : kind === 'kraft' ? 22 : kind === 'paper' ? 18 : 0;
+  for (let i = 0; i < nCrease; i++) {
+    const sharp = kind === 'crinkle' || kind === 'film';
+    crease(r() * S, r() * S, r() * Math.PI, S * (0.15 + r() * (sharp ? 0.3 : 0.6)), sharp ? 3 + r() * 6 : 14 + r() * 40, r() > 0.5, sharp ? 0.35 + r() * 0.3 : 0.18 + r() * 0.2);
+  }
+  if (kind === 'fabric') {
+    // plain weave: alternating warp and weft bumps
+    const st = 6;
+    for (let y = 0; y < S; y += st)
+      for (let x = 0; x < S; x += st) {
+        const odd = ((x + y) / st) % 2 === 0;
+        ctx.fillStyle = odd ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)';
+        ctx.fillRect(x + (odd ? 1 : 0), y + (odd ? 0 : 1), odd ? st - 2 : st, odd ? st : st - 2);
+      }
+  } else if (kind !== 'film') {
+    // pressed fibres and grain
+    fibres(ctx, S, kind === 'kraft' ? 2600 : 1500, '#ffffff', kind === 'crinkle' ? 26 : 12, 61, 0.22, 0.9);
+    fibres(ctx, S, 900, '#000000', 9, 67, 0.14, 0.8);
+    blotches(ctx, S, 128, '#000', kind === 'kraft' ? 0.22 : 0.12, 71);
+  }
+  const src = ctx.getImageData(0, 0, S, S).data;
+  const h = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) h[i] = src[i * 4] / 255;
+  const out = ctx.createImageData(S, S);
+  const k = kind === 'film' ? 2.2 : kind === 'fabric' ? 3 : 4.5;
+  const at = (x: number, y: number) => h[((y + S) % S) * S + ((x + S) % S)];
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1)) * k;
+      const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)) * k;
+      const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+      const o = (y * S + x) * 4;
+      out.data[o] = (-dx * inv * 0.5 + 0.5) * 255;
+      out.data[o + 1] = (dy * inv * 0.5 + 0.5) * 255;
+      out.data[o + 2] = (inv * 0.5 + 0.5) * 255;
+      out.data[o + 3] = 255;
+    }
+  ctx.putImageData(out, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  normalCache.set(kind, t);
+  return t;
+}
+
 /** Paper/fabric texture. Colour texture is in sRGB. `alpha` true → texture carries cut-outs (lace). */
 export function wrapTexture(pattern: PatternKind, base: string, accent: string): THREE.CanvasTexture {
   const key = `${pattern}|${base}|${accent}`;
@@ -107,13 +220,21 @@ export function wrapTexture(pattern: PatternKind, base: string, accent: string):
       speckle(ctx, S, 500, '#3a2a1a', 1.2, 7, 0.4);
       break;
     case 'plain':
+      // matte florist paper: cloudy formation, fine pale fibres and the odd inclusion
+      formation(ctx, S, 11);
+      fibres(ctx, S, 1400, '#ffffff', 10, 12, 0.3, 0.7);
+      fibres(ctx, S, 500, '#6a5638', 8, 14, 0.08, 0.6);
+      speckle(ctx, S, 160, '#5a4a36', 0.6, 2, 0.12);
+      break;
     case 'velvet':
-      blotches(ctx, S, 16, pattern === 'velvet' ? '#000' : '#fff', 0.1, 11);
+      blotches(ctx, S, 16, '#000', 0.1, 11);
       speckle(ctx, S, 300, '#000', 0.7, 2, 0.06);
       break;
     case 'frosted':
     case 'pearl':
+      formation(ctx, S, 13, 0.6);
       blotches(ctx, S, 12, '#fff', 0.35, 13);
+      fibres(ctx, S, 700, '#ffffff', 14, 15, 0.25, 0.8);
       if (pattern === 'pearl') {
         const g = ctx.createLinearGradient(0, 0, S, S);
         g.addColorStop(0, 'rgba(255,220,240,0.25)');

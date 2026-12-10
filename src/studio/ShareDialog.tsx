@@ -117,7 +117,7 @@ export default function ShareDialog({ doc, onClose }: { doc: BouquetDoc; onClose
           {sealIt && (
             <>
               <input className="input" type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="A passphrase only the two of you know" />
-              <p className="hint">Encrypted in this browser (AES-GCM, key derived with PBKDF2). Tell the passphrase separately — not in the same message as the file. If it's forgotten, the gift cannot be opened.</p>
+              <p className="hint">Encrypted in this browser (AES-GCM, key derived with PBKDF2). Send the passphrase separately, never in the same message as the file. If it's forgotten, the gift cannot be opened.</p>
             </>
           )}
           <button

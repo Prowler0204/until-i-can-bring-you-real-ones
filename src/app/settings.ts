@@ -15,6 +15,7 @@ export interface Settings {
   volume: number;
   motion: MotionPref;
   cinematic: boolean; // bouquet completion animation
+  themeChosen: boolean; // true once the visitor picks a theme; until then the night sky is used
   introOnEveryVisit: boolean;
   visits: number;
   favourites: string[]; // flower ids
@@ -22,14 +23,15 @@ export interface Settings {
 }
 
 const KEY = 'urw.settings.v1';
-const DEFAULTS: Settings = { theme: 'system', quality: 'auto', renderMode: '3d', illustration: 'watercolour', sound: false, volume: 0.5, motion: 'system', cinematic: true, introOnEveryVisit: true, visits: 0, favourites: [], recent: [] };
+const DEFAULTS: Settings = { theme: 'midnight', themeChosen: false, quality: 'auto', renderMode: '3d', illustration: 'watercolour', sound: false, volume: 0.5, motion: 'system', cinematic: true, introOnEveryVisit: true, visits: 0, favourites: [], recent: [] };
 
 function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const o = JSON.parse(raw);
-      if (o && typeof o === 'object') return { ...DEFAULTS, ...o, favourites: Array.isArray(o.favourites) ? o.favourites.slice(0, 200) : [], recent: Array.isArray(o.recent) ? o.recent.slice(0, 24) : [] };
+      // Before the redesign the default was 'system'; keep a stored theme only if it was picked on purpose.
+      if (o && typeof o === 'object') return { ...DEFAULTS, ...o, theme: o.themeChosen === true ? o.theme : DEFAULTS.theme, themeChosen: o.themeChosen === true, favourites: Array.isArray(o.favourites) ? o.favourites.slice(0, 200) : [], recent: Array.isArray(o.recent) ? o.recent.slice(0, 24) : [] };
     }
   } catch {
     /* storage unavailable (private mode) — use defaults */
@@ -62,8 +64,8 @@ export const useSettings = create<SettingsStore>((set, get) => ({
 
 function persist(s: Settings) {
   try {
-    const { theme, quality, renderMode, illustration, sound, volume, motion, cinematic, introOnEveryVisit, visits, favourites, recent } = s;
-    localStorage.setItem(KEY, JSON.stringify({ theme, quality, renderMode, illustration, sound, volume, motion, cinematic, introOnEveryVisit, visits, favourites, recent }));
+    const { theme, themeChosen, quality, renderMode, illustration, sound, volume, motion, cinematic, introOnEveryVisit, visits, favourites, recent } = s;
+    localStorage.setItem(KEY, JSON.stringify({ theme, themeChosen, quality, renderMode, illustration, sound, volume, motion, cinematic, introOnEveryVisit, visits, favourites, recent }));
   } catch {
     /* ignore */
   }

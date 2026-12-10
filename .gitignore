@@ -9,3 +9,5 @@ dist/
 backups/
 qa-output/
 tsconfig.tsbuildinfo
+# Local Claude Code skills (installed by the owner, not part of the site)
+/.claude/skills/

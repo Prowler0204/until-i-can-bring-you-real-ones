@@ -198,23 +198,53 @@ export interface FloraMaterials {
   stem: THREE.MeshStandardMaterial;
 }
 
-function addTranslucency(mat: THREE.Material, amount: number) {
+export interface TissueLight {
+  /** light passing through the sheet from behind (petals glow when back-lit) */
+  trans: number;
+  /** wrap diffuse: how far light bleeds past the terminator (soft, scattering tissue) */
+  wrap: number;
+  /** a whisper of self-illumination so the darkest folds never go dead black */
+  glow?: number;
+}
+
+const f = (x: number) => x.toFixed(4);
+
+/**
+ * Thin-tissue shading for petals, leaves and paper: wrapped diffuse plus back-light transmission,
+ * computed per light so it follows the light rig (unlike a constant emissive). The transmitted
+ * colour is deepened (c·(0.35+0.65c)) because light filtered through a petal comes out saturated.
+ */
+export function addTissueLighting(mat: THREE.Material, t: TissueLight) {
+  const glsl = `
+void RE_Direct_Tissue( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
+  RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+  float nl = dot( geometryNormal, directLight.direction );
+  float wrapped = saturate( ( nl + ${f(t.wrap)} ) / ( 1.0 + ${f(t.wrap)} ) ) - saturate( nl );
+  float back = saturate( - nl );
+  float into = pow( saturate( - dot( geometryViewDir, directLight.direction ) ), 3.0 );
+  vec3 deep = material.diffuseContribution * ( 0.35 + 0.65 * material.diffuseContribution );
+  vec3 trans = deep * ${f(t.trans)} * ( 0.6 * back + 0.8 * into * back + 0.25 * into );
+  reflectedLight.directDiffuse += directLight.color * ( material.diffuseContribution * wrapped * 0.7 + trans ) * RECIPROCAL_PI;
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Tissue
+`;
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTrans = { value: amount };
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTrans;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance += vColor.rgb * uTrans * (gl_FrontFacing ? 0.6 : 1.0);\n#endif');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + glsl);
+    if (t.glow) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${f(t.glow)};`);
   };
-  mat.customProgramCacheKey = () => 'trans' + amount;
+  mat.customProgramCacheKey = () => `tissue|${t.trans}|${t.wrap}|${t.glow ?? 0}`;
 }
 
 export function createFloraMaterials(): FloraMaterials {
-  const petal = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.6, metalness: 0, sheen: 0.55, sheenRoughness: 0.55, sheenColor: new THREE.Color('#fff6ec') });
-  addTranslucency(petal, 0.09);
-  const center = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide });
-  const green = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62 });
-  addTranslucency(green, 0.05);
-  const stem = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
-  addTranslucency(stem, 0.03);
+  // petals: matte, faintly velvety, low specular so colour stays saturated under warm light
+  const petal = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62, metalness: 0, specularIntensity: 0.55, sheen: 0.28, sheenRoughness: 0.45, sheenColor: new THREE.Color('#fff2e0') });
+  addTissueLighting(petal, { trans: 0.55, wrap: 0.45, glow: 0.012 });
+  const center = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: THREE.DoubleSide });
+  addTissueLighting(center, { trans: 0.08, wrap: 0.3 });
+  const green = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55, specularIntensity: 0.7 });
+  addTissueLighting(green, { trans: 0.4, wrap: 0.3, glow: 0.006 });
+  const stem = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, side: THREE.DoubleSide });
+  addTissueLighting(stem, { trans: 0.15, wrap: 0.3 });
   return { petal, center, green, stem };
 }

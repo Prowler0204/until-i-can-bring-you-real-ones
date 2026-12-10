@@ -35,7 +35,8 @@ export default function PhotoDialog({ stage, onClose }: { stage: React.RefObject
   const doc = useStudio((s) => s.doc);
   const [aspect, setAspect] = useState<(typeof ASPECTS)[number]['id']>('portrait');
   const [size, setSize] = useState(2160);
-  const [backdrop, setBackdrop] = useState(doc.scene.backdrop);
+  // a bouquet standing in the open sky is photographed against the star-filled sky by default
+  const [backdrop, setBackdrop] = useState(doc.scene.backdrop === 'transparent' ? 'starry' : doc.scene.backdrop);
   const [kind, setKind] = useState<Kind>('png');
   const [withCard, setWithCard] = useState(doc.card.show && !!doc.card.text);
   const [withTitle, setWithTitle] = useState(false);
@@ -56,7 +57,7 @@ export default function PhotoDialog({ stage, onClose }: { stage: React.RefObject
     }
     if (withTitle) {
       ctx.fillStyle = backdrop === 'observatory' || backdrop === 'starry' ? 'rgba(244,234,208,0.9)' : 'rgba(40,36,28,0.85)';
-      ctx.font = `${Math.round(Math.min(w, h) * 0.05)}px 'Cormorant Garamond', serif`;
+      ctx.font = `${Math.round(Math.min(w, h) * 0.05)}px 'IM Fell English', serif`;
       ctx.textAlign = 'center';
       ctx.fillText(doc.name, w / 2, h * 0.09);
       ctx.textAlign = 'left';
@@ -65,7 +66,7 @@ export default function PhotoDialog({ stage, onClose }: { stage: React.RefObject
 
   async function still() {
     const api = await waitForStage(stage);
-    if (!api) return toast('The 3D view is not ready — please close this and try again.', 'error');
+    if (!api) return toast('The 3D view is not ready. Close this and try again.', 'error');
     setBusy('Developing your photograph…');
     try {
       const { width, height } = dims();
@@ -87,7 +88,7 @@ export default function PhotoDialog({ stage, onClose }: { stage: React.RefObject
 
   async function animated() {
     const api = await waitForStage(stage);
-    if (!api) return toast('The 3D view is not ready — please close this and try again.', 'error');
+    if (!api) return toast('The 3D view is not ready. Close this and try again.', 'error');
     cancel.current = false;
     const { width, height } = dims();
     const frames = kind === 'gif' ? 48 : 150;
@@ -171,7 +172,7 @@ export default function PhotoDialog({ stage, onClose }: { stage: React.RefObject
         )
       }
     >
-      <p className="hint">The photograph is rendered fresh at full resolution — the editor interface is never in the picture. Frame it with the view in the studio first.</p>
+      <p className="hint">The photograph is rendered fresh at full resolution, without any of the editor around it. Frame the view in the studio first.</p>
       <div className="photo-grid">
         <div>
           <h3 className="eyebrow">Format</h3>

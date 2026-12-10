@@ -36,11 +36,11 @@ function Detail({ def, onClose, onOpen }: { def: AnyDef; onClose: () => void; on
     <Modal title={def.name} wide onClose={onClose}>
       <div className="flower-detail">
         <div className="big-thumb" style={{ position: 'relative' }}>
-          <BouquetView doc={doc} autoRotate />
+          <BouquetView doc={doc} autoRotate themed />
         </div>
         <div>
           {def.latin && <p className="latin" style={{ fontSize: 20 }}>{def.latin}</p>}
-          <p className="serif" style={{ fontSize: 19, marginTop: 8 }}>
+          <p className="detail-desc">
             {def.description}
           </p>
           <dl className="facts">
@@ -60,7 +60,7 @@ function Detail({ def, onClose, onOpen }: { def: AnyDef; onClose: () => void; on
                 <dd>{def.seasons.length === 4 ? 'All year (as a cut flower)' : def.seasons.map((s) => s[0].toUpperCase() + s.slice(1)).join(', ')}</dd>
                 <dt>Said to mean</dt>
                 <dd>
-                  {def.meanings.join(' · ')}
+                  {def.meanings.join(', ')}
                   <div className="tradition">{def.tradition}</div>
                 </dd>
               </>
@@ -115,17 +115,16 @@ export default function Library() {
     <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">The flower library</p>
           <h1 className="display">{FLOWERS.length} flowers, and some green</h1>
-          <p>Every flower here is grown by code from its botanical structure — ray florets, spiralled petals, racemes and umbels — not drawn from a stock image. Tap any to see it up close.</p>
+          <p>Each one is grown from its real structure: the spiral of a sunflower's seeds, the layered petals of a rose. Tap a flower to see it up close, read what it is said to mean, and add it to a bouquet.</p>
         </div>
-        <a className="btn small ghost" href={href('/contact')}>
-          View the botanical contact sheet
+        <a className="text-link" href={href('/contact')}>
+          See every flower on one sheet
         </a>
       </header>
       <CatalogPanel onPick={(d) => setOpen(d)} onInfo={(d) => setOpen(d)} />
       <p className="hint" style={{ marginTop: 24 }}>
-        {GREENERY.length} greenery, filler and dried stems are listed separately and are not counted as flowers. Meanings come from cultural traditions (often Victorian floriography) and differ between sources; they are folklore, not botany.
+        The {GREENERY.length} leaves, fillers and dried stems are not counted as flowers. Meanings come from cultural traditions, often Victorian, and differ between sources; they are folklore, not botany.
       </p>
       {open && <Detail key={open.id} def={open} onClose={() => setOpen(null)} onOpen={setOpen} />}
     </div>

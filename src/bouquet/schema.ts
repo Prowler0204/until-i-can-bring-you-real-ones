@@ -125,7 +125,8 @@ export function newBouquet(partial: Partial<BouquetDoc> = {}): BouquetDoc {
     container: null,
     accessories: [],
     card: defaultCard(),
-    scene: { backdrop: 'atelier', lighting: 'atelier' },
+    // no painted backdrop: a new bouquet stands in the page's sky until a setting is chosen
+    scene: { backdrop: 'transparent', lighting: 'observatory' },
     meta: { origin: 'made' },
     ...partial,
   };

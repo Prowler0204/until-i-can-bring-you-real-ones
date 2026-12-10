@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.local
+.env*
+# Private personal content must never be committed
+/private/
+*.giftpack
+*.giftpack.json
+backups/
+qa-output/
+tsconfig.tsbuildinfo

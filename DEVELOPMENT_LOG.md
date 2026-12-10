@@ -3,8 +3,8 @@
 ## Current status (2026-12-10)
 **Deployed** (with approval) to https://prowler0204.github.io/until-i-can-bring-you-real-ones/ through GitHub Actions: typecheck, tests, build, private-file guard, then Pages. On the live site I checked the entrance, home, studio (3D) and the mobile library: no console errors and no CSP violations. Phases 1–4 are implemented and Phase 5 is partly done.
 
-### Redesign in progress (2026-12-10, not committed, not deployed)
-This is a local working-tree redesign. **Nothing is committed or pushed; the live site still runs the previous design.**
+### Redesign (2026-12-10, deployed with approval in commit 483f597)
+On the live site (headed Chrome, 1440×900) I checked the opening (idle, seal click, burn, title) and Open your flowers taking you to the home page: no console errors.
 - **Palette:** Night uses navy, sand and tangerine (default); Morning is the same palette on sand paper; Dusk uses charcoal, dusty purple and gold. The tokens are in `global.css`, the sky colours in `src/sky/render.ts` STYLES, swatches in Preferences, and theme-color in App, index.html and the manifest. Verified by screenshot on the home page in all three themes, the studio (Night), the library (Dusk) and keepsakes on mobile (Morning).
 - **Opening rebuilt** as a three.js scene (see DESIGN_SYSTEM.md, "The opening"). Verified in headed Chrome at 1440×900 (Night and Dusk) and on mobile at 390×844 (idle, burning, revealed), plus reduced motion (still scene, then Enter shows the title). Bugs fixed on the way:
   - The old entrance painted white in dev: React StrictMode's cleanup forced the context lost, and the remount reused the dead canvas. The fix is a fresh canvas per mount.

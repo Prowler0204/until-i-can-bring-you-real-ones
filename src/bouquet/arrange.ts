@@ -206,6 +206,26 @@ export function layoutBouquet(doc: BouquetDoc): Laid[] {
 }
 
 /** Bounding radius & top of an arrangement — for wrap sizing and camera framing. */
+/**
+ * Keeps a hand-placed head inside the paper wrap (manual mode). The wrap is sized by the rest of the
+ * bouquet, so dragging one flower outward can't balloon the paper or pull the flower through it.
+ */
+export function clampToWrap(doc: BouquetDoc, uid: string, p: Vec3): Vec3 {
+  if (!doc.wrap || doc.container) return p;
+  const s = doc.stems.find((x) => x.uid === uid);
+  const def = s && defOf(s.typeId);
+  if (!s || !def) return p;
+  const b = arrangementBounds(layoutBouquet({ ...doc, stems: doc.stems.filter((x) => x !== s) }));
+  const fp = footprint(def, s.scale);
+  const y = clamp(p[1], 0.03, b.top + 0.05);
+  // under the rim the head must clear the paper; above it the stem still passes through the opening
+  const above = y > wrapRimAt(p[0], p[2], b);
+  const lim = Math.max(0.005, wrapRadiusAt(y, b) * (above ? 0.92 : 0.84) - fp * 0.35);
+  const r = Math.hypot(p[0], p[2]);
+  const k = r > lim ? lim / r : 1;
+  return [p[0] * k, y, p[2] * k];
+}
+
 export function arrangementBounds(laid: Laid[]) {
   let rad = 0.06,
     top = 0.15;

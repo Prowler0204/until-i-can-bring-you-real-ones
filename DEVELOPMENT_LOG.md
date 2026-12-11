@@ -12,13 +12,19 @@ On the live site (headed Chrome, 1440×900) I checked the opening (idle, seal cl
 - **Not yet verified:** the opening without WebGL, a real phone, and frame rate during the burn on a weak GPU. The flowers agent's partial work (paper shading and wrinkles in `packaging.ts`/`textures.ts`, the `lamplight` preset, now used for Night) renders without errors but hasn't been reviewed in detail.
 - tsc clean, 31 tests passing, build OK.
 
-### Opening frame rate and rotation after edits (2026-12-11; not yet pushed)
+### Studio: Surprise me, saving, manual drags (2026-12-11)
+- **Surprise me overwrote saved bouquets.** It loaded the new bouquet with the current id and link, so after "Keep this bouquet" the next surprise replaced the kept one (autosave). It now loads as a new, unsaved bouquet. Verified: keep, surprise, keep, surprise, keep leaves three bouquets in the Collection.
+- **More surprises.** 25 more curated bouquets (wrapped, in vessels, in boxes; 35 in all), and Surprise me now picks a curated set 60% of the time (mood mixes the rest). It won't repeat the same one twice in a row. `src/bouquet/recipes.test.ts` checks every template names real flowers, materials, styles and vessels, and that 300 surprises give over 150 different bouquets.
+- **Manual drags stay inside the wrap.** `clampToWrap` (arrange.ts) sizes the wrap from the rest of the bouquet and pulls a dragged or nudged head back inside the paper. It's applied in the store, so the Position buttons are covered too. Tested in the browser and in the unit test.
+- **The view held still badly while dragging a flower (dev only).** In StrictMode React builds the memo twice; the discarded OrbitControls had attached itself to the canvas and kept turning the camera. The controls are now built detached and attached in the effect, and a capture-phase listener disables them before the first move of a flower drag.
+
+### Opening frame rate and rotation after edits (2026-12-11)
 - **Opening was GPU-bound.** Measured with `tools/qa/fps.mjs` (production build, laptop GPU): on a 2x screen the seal and burn ran at about 20 fps (48 ms frames). Causes: the candle's point-light shadow (a 6-face cube map) was redrawn every frame, and the scene rendered at up to 2x with MSAA. Now the shadow is drawn once (and refreshed only while the wax melts), and the opening caps at 1.25x. On a 2x screen it runs at 60+ fps; 1x is unchanged. Screenshots at 2x still look sharp (soft candlelit scene).
 - **Nothing draws behind the cover.** `src/app/cover.ts` marks when the opening covers the site; a stage stays at `frameloop='never'` until the opening starts to leave. The title phase went from ~20 to 140+ fps on a 2x screen.
 - Still there: one ~280 ms task while the title is up (the home stage builds its PMREM environment). It happens behind a still title card.
 - **Rotation broke after any edit.** In `Controls`, the effect that disposed OrbitControls depended on `target`, so a changed arrangement disconnected the pointer listeners for good. Dispose now only runs on unmount, a separate effect moves the pivot, and `connect()` re-attaches on each run (also covers the StrictMode remount). Verified: after adding a stem in the Studio, dragging still rotates.
 
-### Smoothness, loading and wraps (2026-12-10, after the redesign; not yet pushed)
+### Smoothness, loading and wraps (2026-12-10, after the redesign)
 Measured on the production build (`vite preview`), headless Chrome on the laptop GPU (D3D11), with `tools/qa/profile.mjs` (long tasks and frame gaps per phase), `cpuprof.mjs` and `stackprof.mjs` (where the time goes).
 
 | | Before | After |

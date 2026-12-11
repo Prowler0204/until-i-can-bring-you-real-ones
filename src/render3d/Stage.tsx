@@ -295,7 +295,9 @@ function Controls({ target, preset, cameraKey, autoRotate, bounds, enabledRef, r
   const groundYRef = useRef(groundY);
   groundYRef.current = groundY;
   const { camera, gl, invalidate } = useThree();
-  const ctrl = useMemo(() => new OrbitControls(camera, gl.domElement), [camera, gl]);
+  // built detached: React may build and discard a memo (StrictMode), and a discarded instance that had
+  // attached itself would keep turning the camera. The effect below attaches the one that's kept.
+  const ctrl = useMemo(() => new OrbitControls(camera), [camera]);
   const tween = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t0: number } | null>(null);
   useEffect(() => {
     // (re)attach: listeners are idempotent, and a StrictMode remount has just disposed them
@@ -311,8 +313,14 @@ function Controls({ target, preset, cameraKey, autoRotate, bounds, enabledRef, r
     ctrl.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     const onChange = () => invalidate();
     ctrl.addEventListener('change', onChange);
+    // a flower drag starts in R3F's handler, after OrbitControls has already begun a rotate; check
+    // before every move it sees (capture runs first) so the view holds still while a flower moves
+    const doc = gl.domElement.ownerDocument;
+    const sync = () => void (ctrl.enabled = enabledRef.current);
+    doc.addEventListener('pointermove', sync, true);
     return () => {
       ctrl.removeEventListener('change', onChange);
+      doc.removeEventListener('pointermove', sync, true);
       ctrl.dispose();
     };
   }, [ctrl, gl, invalidate]);

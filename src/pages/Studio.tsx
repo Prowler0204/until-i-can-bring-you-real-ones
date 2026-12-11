@@ -255,8 +255,11 @@ export default function Studio() {
               title="A whole new bouquet"
               onClick={() => {
                 s.checkpoint();
-                const next = surpriseBouquet(Math.floor(Math.random() * 1e9));
-                s.load({ ...next, id: s.doc.id, createdAt: s.doc.createdAt }, s.linked);
+                let next = surpriseBouquet(Math.floor(Math.random() * 1e9));
+                // never the same one twice in a row
+                for (let i = 0; i < 6 && next.name === s.doc.name; i++) next = surpriseBouquet(Math.floor(Math.random() * 1e9));
+                // a fresh, unsaved bouquet: reusing the current id would overwrite the one just kept
+                s.load(next, false);
                 sfx('paper');
               }}
             >

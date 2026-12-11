@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { newBouquet, stemFor, uid, type BouquetDoc, type StemItem } from './schema';
 import { saveDraft, saveBouquet } from '../persistence/db';
+import { clampToWrap } from './arrange';
 
 const HISTORY = 80;
 
@@ -115,7 +116,7 @@ export const useStudio = create<StudioState>((set, get) => {
       get().edit(
         (d) => {
           const s = d.stems.find((x) => x.uid === id);
-          if (s) Object.assign(s, p);
+          if (s) Object.assign(s, p.pos ? { ...p, pos: clampToWrap(d, id, p.pos) } : p);
         },
         { history },
       ),
